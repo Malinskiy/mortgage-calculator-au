@@ -237,7 +237,7 @@
     </style>
 </head>
 <body class="antialiased min-h-screen flex flex-col">
-    <header class="bg-white border-b border-slate-200 py-6 px-4 sm:px-6 lg:px-8 sticky top-0 z-10">
+    <header class="bg-white border-b border-slate-200 py-6 px-4 sm:px-6 lg:px-8">
         <div class="max-w-7xl mx-auto flex justify-between items-start gap-4">
             <div>
                 <h1 class="text-2xl font-bold text-slate-900 flex items-center gap-2">
@@ -590,6 +590,7 @@
                         <div class="px-3 pb-3 text-xs text-slate-600 space-y-2 leading-relaxed">
                             <p><strong>Question being answered:</strong> "How much MORE wealth does Invest leave you with than Offset, at the end of the time horizon, under each CGT regime?"</p>
                             <p><strong>Hold-to-horizon assumption:</strong> you deploy your extra cash into either offset or investing, you continue paying only the <em>minimum mortgage repayment</em> the whole time, and you keep the investment running for the full horizon (matched to each profile&#39;s remaining mortgage term). At the end, you liquidate the investment in one shot, pay CGT under the regime shown on the X-axis, and compare net wealth.</p>
+                            <p><strong>Investment assumptions:</strong> profile-specific (typically ~8% pre-tax annual return, 70% growth / 30% income asset mix). All gains stay in the portfolio — nothing is withdrawn until the end-of-horizon liquidation. The growth pool defers tax until sale (CGT discount applied if held &gt; 12 months); the income pool is taxed every year at marginal rate (modelled via a reduced effective return).</p>
                             <p><strong>Y-axis:</strong> wealth difference (Invest net wealth − Offset net wealth) at horizon end. Positive = invest wins; negative = offset wins. Dashed line at $0 marks where the strategies tie.</p>
                             <p><strong>Lines move left-to-right</strong> across the four CGT regimes, so you can read the policy story as a slope: the steeper the drop from "Current 50%" to "Reform 25%", the more that profile loses if the discount is cut.</p>
                             <p class="text-slate-500"><strong>Different from "Mortgage-free dates":</strong> that tab assumes you sell investments early to clear the loan ASAP. This tab assumes you don&#39;t sell early — you ride the full horizon and measure final wealth.</p>
@@ -608,6 +609,7 @@
                         <div class="px-3 pb-3 text-xs text-slate-600 space-y-2 leading-relaxed">
                             <p><strong>Question being answered:</strong> "Today (50% CGT) one strategy leaves us $X richer than the other. Under each proposed reform, how does that change — translated into things we actually spend money on?"</p>
                             <p><strong>Hold-to-horizon assumption:</strong> same as Slope chart. You hold the investment for the full horizon, pay only minimum mortgage repayments, and liquidate at the end (paying CGT in one event). The dollar difference between Invest and Offset at horizon end is what gets translated into AU 2026 cost-of-living equivalents.</p>
+                            <p><strong>Investment assumptions:</strong> profile-specific (typically ~8% pre-tax annual return, 70% growth / 30% income asset mix). All gains stay in the portfolio — nothing is withdrawn until the end-of-horizon liquidation. The growth pool defers tax until sale (CGT discount applied if held &gt; 12 months); the income pool is taxed every year at marginal rate (modelled via a reduced effective return).</p>
                             <p><strong>Translations (AU 2026):</strong> fortnight of take-home pay ≈ $3,144 · weekly rent (capital cities median) ≈ $724 · weekly groceries ≈ $204. The "≈ X fortnights of take-home pay or Y weeks of rent" line picks the most relatable units based on the magnitude.</p>
                             <p><strong>"FLIPS" badge:</strong> appears when the reform changes the winner — e.g., today Invest wins for Marcus, but under the 25% reform Offset wins. That&#39;s a strategy reversal, not just a smaller margin.</p>
                             <p class="text-slate-500"><strong>Different from "Mortgage-free dates":</strong> that tab measures <em>when</em> you could clear the loan; this tab measures <em>how much wealthier</em> you are at the end of holding. Two different questions for two different goals.</p>
@@ -625,6 +627,7 @@
                             <p><strong>Question being answered:</strong> "What's the earliest month you could fully clear the mortgage under each strategy?"</p>
                             <p><strong>Offset path (green bar):</strong> the year your offset balance grows large enough to cover the remaining loan. At that moment you could withdraw the offset and pay off the loan in full — you&#39;re effectively debt-free even if the loan&#39;s principal isn&#39;t zero.</p>
                             <p><strong>Invest path (blue bars):</strong> the year your after-tax investment value catches up with the baseline remaining loan. At that moment, you <em>sell the entire portfolio in one go</em>, pay CGT (under the chosen regime), and use the proceeds to clear the mortgage. The mortgage runs at minimum baseline repayments the whole time — no extra repayments along the way.</p>
+                            <p><strong>Investment assumptions:</strong> profile-specific (typically ~8% pre-tax annual return, 70% growth / 30% income asset mix). All gains stay in the portfolio — nothing is withdrawn until the moment you liquidate to clear the loan. The growth pool defers tax until sale; the income pool is taxed every year at marginal rate (modelled via a reduced effective return).</p>
                             <p><strong>CGT details:</strong> tax is paid in one event when you liquidate. The CGT discount (50% / 33% / 25%) only applies to gains held &gt; 12 months — earlier liquidation pays full marginal rate on the whole gain. Indexation method indexes the cost base by the inflation rate before applying full marginal tax.</p>
                             <p><strong>"Doesn&#39;t clear" (grey bar):</strong> at the end of the profile&#39;s horizon, even after-tax invest value still doesn&#39;t cover the remaining loan. Label shows the shortfall (e.g. <em>"Falls short by $105k"</em>).</p>
                             <p><strong>Caveats:</strong> uses smooth deterministic returns (no market-timing risk). Assumes a single liquidation event with no slippage. Doesn&#39;t model what happens after clearing the loan.</p>
@@ -640,13 +643,25 @@
                             <span class="text-slate-400 group-open:rotate-180 transition-transform">▾</span>
                         </summary>
                         <div class="px-3 pb-3 text-xs text-slate-600 space-y-2 leading-relaxed">
-                            <p><strong>Question being answered:</strong> "Under the proposed 25% CGT reform, how much wealthier (or poorer) is each profile at the end of their horizon, drawn as a count of everyday things?"</p>
-                            <p><strong>Hold-to-horizon assumption:</strong> same as Slope chart and Everyday equivalents. Each card shows the wealth gap at the end of the chosen horizon, assuming the investment runs the full horizon and is liquidated in one event at the end (with CGT under the 25% reform). The mortgage runs at minimum repayments throughout — no extras.</p>
-                            <p><strong>Pictograph translations:</strong> 💰 = fortnights of take-home pay (~$3,144 ea), 🏠 = months of rent in capital cities (~$3,140/mo ea), 🛒 = months of groceries (~$884/mo ea). Counts capped at 20 icons (a small "..." indicates more).</p>
-                            <p><strong>Card colour:</strong> blue border = Invest leaves them ahead; green border = Offset leaves them ahead; grey = within $1,000. The "FLIPS to" badge appears when this reform reverses today&#39;s winner for that profile.</p>
+                            <p><strong>Question being answered:</strong> "Under the selected CGT scenario, how much wealthier (or poorer) is each profile at the end of their horizon, drawn as a count of everyday things?"</p>
+                            <p><strong>Hold-to-horizon assumption:</strong> same as Slope chart and Everyday equivalents. Each card shows the wealth gap at the end of the chosen horizon, assuming the investment runs the full horizon and is liquidated in one event at the end (with CGT under the scenario you select above). The mortgage runs at minimum repayments throughout — no extras.</p>
+                            <p><strong>Investment assumptions:</strong> profile-specific (typically ~8% pre-tax annual return, 70% growth / 30% income asset mix). All gains stay in the portfolio — nothing is withdrawn until the end-of-horizon liquidation. The growth pool defers tax until sale (CGT discount applied if held &gt; 12 months); the income pool is taxed every year at marginal rate (modelled via a reduced effective return).</p>
+                            <p><strong>Pictograph translations (AU 2026):</strong> 💰 = fortnights of take-home pay (~$3,144 ea), 🏠 = months of rent in capital cities (~$3,140/mo ea), 🛒 = months of groceries (~$884/mo ea). Counts capped at 20 icons (a small "..." indicates more).</p>
+                            <p><strong>Card colour:</strong> blue border = Invest leaves them ahead under the selected scenario; green border = Offset leaves them ahead; grey = within $1,000. The "FLIPS to" badge appears when the selected scenario reverses today&#39;s winner for that profile.</p>
                             <p class="text-slate-500"><strong>Different from "Mortgage-free dates":</strong> that tab measures <em>when</em> you could be debt-free; this tab measures <em>how much</em> better/worse off you are if you stay invested to the end.</p>
                         </div>
                     </details>
+                    
+                    <div class="mb-5">
+                        <div class="text-xs uppercase tracking-wide font-semibold text-slate-500 mb-2">CGT scenario</div>
+                        <div class="flex flex-wrap gap-2" id="waffleScenarioSwitcher">
+                            <button class="waffle-scen-btn px-3 py-2 text-sm font-medium border border-slate-300 rounded-lg bg-white hover:bg-slate-50 text-slate-700" data-scen="current">Current 50%</button>
+                            <button class="waffle-scen-btn px-3 py-2 text-sm font-medium border border-slate-300 rounded-lg bg-white hover:bg-slate-50 text-slate-700" data-scen="reform33">Reform 33%</button>
+                            <button class="waffle-scen-btn px-3 py-2 text-sm font-medium border-blue-600 bg-blue-600 text-white rounded-lg" data-scen="reform25">Reform 25%</button>
+                            <button class="waffle-scen-btn px-3 py-2 text-sm font-medium border border-slate-300 rounded-lg bg-white hover:bg-slate-50 text-slate-700" data-scen="indexation">Pre-1999 Indexation</button>
+                        </div>
+                    </div>
+                    
                     <div id="waffleCards" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
                 </div>
             </div>
@@ -1702,18 +1717,29 @@
             });
         }
 
+        let currentWaffleScenario = 'reform25';
+        const WAFFLE_SCENARIO_LABELS = {
+            'current':    'Current 50% CGT discount',
+            'reform33':   '33% reform',
+            'reform25':   '25% reform',
+            'indexation': 'Pre-1999 indexation @ 3% CPI',
+        };
+        
         function renderWaffleCards(chartData) {
             const container = document.getElementById('waffleCards');
             container.innerHTML = '';
+            const scenarioId = currentWaffleScenario;
+            const scenarioLabel = WAFFLE_SCENARIO_LABELS[scenarioId] || scenarioId;
+            const isBaseline = scenarioId === 'current';
             
             chartData.forEach(p => {
                 const baselineAdv = p.values.find(v => v.scenarioId === 'current').value;
-                const adv = p.values.find(v => v.scenarioId === 'reform25').value;
+                const adv = p.values.find(v => v.scenarioId === scenarioId).value;
                 const absAdv = Math.abs(adv);
                 
                 const isInvestWin = adv > 0;
                 const isTie = absAdv < 1000;
-                const flipped = (baselineAdv > 0 && adv < 0) || (baselineAdv < 0 && adv > 0);
+                const flipped = !isBaseline && ((baselineAdv > 0 && adv < 0) || (baselineAdv < 0 && adv > 0));
                 
                 let borderColor = isTie ? 'border-slate-200' : (isInvestWin ? 'border-blue-500' : 'border-emerald-500');
                 let titleColor = isTie ? 'text-slate-700' : (isInvestWin ? 'text-blue-600' : 'text-emerald-600');
@@ -1726,16 +1752,18 @@
                 
                 let html = '<div class="font-bold text-lg mb-1" style="color: ' + p.color + '">' + p.name + '</div>';
                 
-                let baselineLine;
-                if (Math.abs(baselineAdv) < 1000) {
-                    baselineLine = 'Today (50% CGT): tied';
-                } else {
-                    baselineLine = 'Today (50% CGT): ' + (baselineAdv > 0 ? 'Invest' : 'Offset') + ' ahead by ' + formatCurrency(Math.abs(baselineAdv));
+                if (!isBaseline) {
+                    let baselineLine;
+                    if (Math.abs(baselineAdv) < 1000) {
+                        baselineLine = 'Today (50% CGT): tied';
+                    } else {
+                        baselineLine = 'Today (50% CGT): ' + (baselineAdv > 0 ? 'Invest' : 'Offset') + ' ahead by ' + formatCurrency(Math.abs(baselineAdv));
+                    }
+                    html += '<div class="text-xs text-slate-500 mb-1">' + baselineLine + '</div>';
                 }
-                html += '<div class="text-xs text-slate-500 mb-1">' + baselineLine + '</div>';
                 
-                const reformPrefix = flipped ? '\u26A0 Under 25% reform — FLIPS to ' : 'Under 25% reform — ';
-                html += '<div class="text-xs uppercase tracking-wide font-semibold mb-1 ' + titleColor + '">' + reformPrefix + (isTie ? 'tied' : (isInvestWin ? 'Invest ahead' : 'Offset ahead')) + '</div>';
+                const scenarioPrefix = flipped ? '\u26A0 Under ' + scenarioLabel + ' — FLIPS to ' : 'Under ' + scenarioLabel + ' — ';
+                html += '<div class="text-xs uppercase tracking-wide font-semibold mb-1 ' + titleColor + '">' + scenarioPrefix + (isTie ? 'tied' : (isInvestWin ? 'Invest ahead' : 'Offset ahead')) + '</div>';
                 html += '<div class="text-sm text-slate-600 mb-1">' + winnerLabel + '</div>';
                 html += '<div class="text-3xl font-bold mb-4 ' + titleColor + '">' + formatCurrency(absAdv) + '</div>';
                 
@@ -2031,7 +2059,7 @@
                         color: '#0f172a',
                         isUser: true
                     };
-                    profiles.push(userProfile);
+                    profiles.unshift(userProfile);
                 } catch (e) {
                     console.error('Failed to parse user profile', e);
                 }
@@ -2236,9 +2264,21 @@
                 profileGroups.style("opacity", 1);
             });
 
-            // Render Profile Cards
+            // Render Profile Cards — "Add your situation" placeholder first when no user profile saved
             const grid = document.getElementById('policyProfilesGrid');
             grid.innerHTML = '';
+            
+            if (!userProfile) {
+                const addCard = document.createElement('div');
+                addCard.className = 'rounded-xl border-2 border-dashed border-blue-400 bg-blue-50 p-5 flex flex-col items-center justify-center text-blue-700 hover:bg-blue-100 hover:border-blue-500 cursor-pointer transition-colors min-h-[250px]';
+                addCard.id = 'addUserProfileCard';
+                addCard.onclick = showUserProfileForm;
+                addCard.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>' +
+                    '<div class="font-bold text-base">Add your situation</div>' +
+                    '<div class="text-xs mt-1 text-center text-blue-600">See how policies affect you</div>';
+                grid.appendChild(addCard);
+            }
+            
             profiles.forEach(p => {
                 const card = document.createElement('div');
                 card.className = 'bg-white rounded-xl border p-5 shadow-sm relative ' + (p.isUser ? 'border-slate-900 border-2' : 'border-slate-200');
@@ -2303,17 +2343,6 @@
                     '</div>';
                 grid.appendChild(card);
             });
-
-            if (!userProfile) {
-                const addCard = document.createElement('div');
-                addCard.className = 'rounded-xl border-2 border-dashed border-slate-300 p-5 flex flex-col items-center justify-center text-slate-500 hover:text-blue-600 hover:border-blue-400 hover:bg-blue-50 cursor-pointer transition-colors min-h-[250px]';
-                addCard.id = 'addUserProfileCard';
-                addCard.onclick = showUserProfileForm;
-                addCard.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>' +
-                    '<div class="font-medium">Add your situation</div>' +
-                    '<div class="text-xs mt-1 text-center">See how policies affect you</div>';
-                grid.appendChild(addCard);
-            }
 
             // Compute Insights
             const currentId = 'current';
@@ -2395,6 +2424,21 @@
                     }
                 });
             });
+            
+            const waffleSwitcher = document.getElementById('waffleScenarioSwitcher');
+            if (waffleSwitcher) {
+                const btns = waffleSwitcher.querySelectorAll('.waffle-scen-btn');
+                btns.forEach(btn => {
+                    btn.onclick = () => {
+                        currentWaffleScenario = btn.getAttribute('data-scen');
+                        btns.forEach(b => {
+                            b.className = 'waffle-scen-btn px-3 py-2 text-sm font-medium border border-slate-300 rounded-lg bg-white hover:bg-slate-50 text-slate-700';
+                        });
+                        btn.className = 'waffle-scen-btn px-3 py-2 text-sm font-medium border-blue-600 bg-blue-600 text-white rounded-lg';
+                        renderWaffleCards(chartData);
+                    };
+                });
+            }
             
             const tabToClick = document.querySelector('.policy-tab[data-tab="' + activeTabId + '"]');
             if (tabToClick) {
