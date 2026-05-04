@@ -1,0 +1,2489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Offset vs Invest — Mortgage Decision Calculator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc; /* slate-50 */
+            color: #0f172a; /* slate-900 */
+        }
+        /* Custom range slider styling */
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            margin-top: -8px;
+            cursor: pointer;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            background: #e2e8f0;
+            border-radius: 3px;
+        }
+        input[type=range]:focus {
+            outline: none;
+        }
+        input[type=range]:focus::-webkit-slider-thumb {
+            border-color: #3b82f6;
+        }
+        
+        /* Hide number input arrows */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 1rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            border: 1px solid #f1f5f9;
+            padding: 1.5rem;
+        }
+        
+        .input-group {
+            margin-bottom: 1.25rem;
+        }
+        
+        .label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: #475569;
+            margin-bottom: 0.5rem;
+        }
+        
+        .input-field {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border-radius: 0.5rem;
+            border: 1px solid #cbd5e1;
+            background-color: #f8fafc;
+            font-size: 1rem;
+            transition: all 0.2s;
+        }
+        
+        .input-field:focus {
+            outline: none;
+            border-color: #94a3b8;
+            background-color: #ffffff;
+            box-shadow: 0 0 0 3px rgba(148, 163, 184, 0.1);
+        }
+        
+        .input-with-prefix {
+            position: relative;
+        }
+        
+        .input-with-prefix .prefix {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #64748b;
+        }
+        
+        .input-with-prefix input {
+            padding-left: 2rem;
+        }
+        
+        .input-with-suffix {
+            position: relative;
+        }
+        
+        .input-with-suffix .suffix {
+            position: absolute;
+            right: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #64748b;
+        }
+        
+        .input-with-suffix input {
+            padding-right: 3.5rem;
+        }
+        
+        .toggle-group {
+            display: flex;
+            background-color: #f1f5f9;
+            border-radius: 0.5rem;
+            padding: 0.25rem;
+        }
+        
+        .toggle-btn {
+            flex: 1;
+            text-align: center;
+            padding: 0.5rem;
+            font-size: 0.875rem;
+            font-weight: 500;
+            border-radius: 0.375rem;
+            cursor: pointer;
+            color: #64748b;
+            transition: all 0.2s;
+        }
+        
+        .toggle-btn.active {
+            background-color: white;
+            color: #0f172a;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        
+        .tax-btn {
+            padding: 0.5rem;
+            font-size: 0.875rem;
+            font-weight: 500;
+            border-radius: 0.5rem;
+            border: 1px solid #cbd5e1;
+            background-color: white;
+            color: #475569;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .tax-btn:hover {
+            background-color: #f8fafc;
+        }
+        
+        .tax-btn.active {
+            border-color: #0f172a;
+            background-color: #0f172a;
+            color: white;
+        }
+        
+        .verdict-card {
+            border-radius: 1.5rem;
+            padding: 2rem;
+            color: white;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s ease;
+        }
+        
+        .verdict-offset {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        }
+        
+        .verdict-invest {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+        }
+        
+        .verdict-tie {
+            background: linear-gradient(135deg, #64748b 0%, #475569 100%);
+        }
+        
+        .stat-card {
+            background: white;
+            border-radius: 1rem;
+            padding: 1.5rem;
+            border: 1px solid #e2e8f0;
+        }
+        
+        .stat-value {
+            font-size: 1.875rem;
+            font-weight: 700;
+            letter-spacing: -0.025em;
+            margin-bottom: 0.25rem;
+        }
+        
+        .stat-label {
+            font-size: 0.875rem;
+            color: #64748b;
+            font-weight: 500;
+        }
+        
+        .sub-stat {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.875rem;
+            padding-top: 0.75rem;
+            margin-top: 0.75rem;
+            border-top: 1px solid #f1f5f9;
+        }
+        
+        .sub-stat-label {
+            color: #64748b;
+        }
+        
+        .sub-stat-value {
+            font-weight: 600;
+            color: #0f172a;
+        }
+        
+        details > summary {
+            list-style: none;
+        }
+        details > summary::-webkit-details-marker {
+            display: none;
+        }
+    </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col">
+    <header class="bg-white border-b border-slate-200 py-6 px-4 sm:px-6 lg:px-8 sticky top-0 z-10">
+        <div class="max-w-7xl mx-auto flex justify-between items-start gap-4">
+            <div>
+                <h1 class="text-2xl font-bold text-slate-900 flex items-center gap-2">
+                    🏠 Offset vs Invest
+                </h1>
+                <p class="text-slate-500 text-sm mt-1">For Australian mortgage holders deciding what to do with extra cash</p>
+            </div>
+            <button id="resetBtn" class="text-sm text-slate-500 hover:text-slate-900 hover:bg-slate-100 px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5 shrink-0">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+                Reset
+            </button>
+        </div>
+    </header>
+
+    <main class="flex-grow w-full">
+        <nav class="bg-white border-b border-slate-200 sticky top-0 z-20 shadow-sm">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex gap-1" id="pageTabs">
+                    <button data-page-tab="calculator" class="page-tab px-5 py-4 text-sm font-semibold border-b-2 border-blue-600 text-blue-600 whitespace-nowrap">Calculator</button>
+                    <button data-page-tab="policy" class="page-tab px-5 py-4 text-sm font-semibold text-slate-500 border-b-2 border-transparent hover:text-slate-700 whitespace-nowrap">Policy Impact</button>
+                </div>
+            </div>
+        </nav>
+        
+        <div data-page-panel="calculator" class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <!-- LEFT COLUMN: INPUTS -->
+            <div class="lg:col-span-5 space-y-6">
+                
+                <!-- Card 1: Your Mortgage -->
+                <div class="card">
+                    <h2 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" /></svg>
+                        Your Mortgage
+                    </h2>
+                    
+                    <div class="input-group">
+                        <label class="label" for="loanBalance">Current Balance</label>
+                        <div class="input-with-prefix">
+                            <span class="prefix">$</span>
+                            <input type="number" id="loanBalance" class="input-field" value="600000" min="0" step="1000">
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="input-group mb-0">
+                            <label class="label" for="loanRatePct">Interest Rate</label>
+                            <div class="input-with-suffix">
+                                <input type="number" id="loanRatePct" class="input-field" value="6.0" min="0" step="0.1">
+                                <span class="suffix">% p.a.</span>
+                            </div>
+                        </div>
+                        <div class="input-group mb-0">
+                            <label class="label" for="loanTermYears">Remaining Term</label>
+                            <div class="input-with-suffix">
+                                <input type="number" id="loanTermYears" class="input-field" value="25" min="1" max="40" step="1">
+                                <span class="suffix">years</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-4 pt-4 border-t border-slate-100 flex justify-between items-center text-sm">
+                        <span class="text-slate-600">Minimum Monthly Repayment</span>
+                        <span id="minMonthlyRepayment" class="font-semibold text-slate-900">$0</span>
+                    </div>
+                </div>
+
+                <!-- Card 2: Money to Allocate -->
+                <div class="card">
+                    <h2 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                        Money to Allocate
+                    </h2>
+                    
+                    <div class="input-group">
+                        <div class="toggle-group mb-4" id="modeToggle">
+                            <div class="toggle-btn active" data-mode="lump">Lump Sum</div>
+                            <div class="toggle-btn" data-mode="recurring">Monthly Recurring</div>
+                        </div>
+                        
+                        <label class="label" for="contributionAmount" id="contributionLabel">Amount</label>
+                        <div class="input-with-prefix">
+                            <span class="prefix">$</span>
+                            <input type="number" id="contributionAmount" class="input-field" value="50000" min="0" step="100">
+                        </div>
+                    </div>
+                    
+                    <div class="input-group" id="strategyGroup">
+                        <div class="flex justify-between mb-2">
+                            <label class="label mb-0" for="strategySlider">After Lump Sum, Repayments</label>
+                            <span class="text-sm font-semibold text-emerald-600" id="strategyDisplay">$3,866 / mo</span>
+                        </div>
+                        <input type="range" id="strategySlider" min="0" max="100" value="0" step="1">
+                        <div class="flex justify-between text-xs text-slate-500 mt-2">
+                            <div class="text-left">
+                                <span class="font-medium text-slate-700">Keep Same</span><br>
+                                <span class="text-[10px]">Faster payoff</span>
+                            </div>
+                            <div class="text-right">
+                                <span class="font-medium text-slate-700">New Minimum</span><br>
+                                <span class="text-[10px]">Lower payment</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="input-group mb-0">
+                        <div class="flex justify-between mb-2">
+                            <label class="label mb-0" for="horizonYears">Time Horizon</label>
+                            <span class="text-sm font-semibold text-blue-600" id="horizonDisplay">10 years</span>
+                        </div>
+                        <input type="range" id="horizonYears" min="1" max="30" value="10" step="1">
+                        <div class="flex justify-between text-xs text-slate-400 mt-1">
+                            <span>1 yr</span>
+                            <span id="horizonMaxLabel">30 yrs</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 3: Investment Assumption -->
+                <div class="card">
+                    <h2 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" /></svg>
+                        Investment Assumption
+                    </h2>
+                    
+                    <div class="input-group">
+                        <label class="label" for="investReturnPct">Expected Annual Return</label>
+                        <div class="input-with-suffix">
+                            <input type="number" id="investReturnPct" class="input-field" value="8.0" min="0" step="0.1">
+                            <span class="suffix">% p.a.</span>
+                        </div>
+                    </div>
+                    
+                    <div class="input-group mb-0">
+                        <div class="flex justify-between mb-2">
+                            <label class="label mb-0">Asset Mix</label>
+                            <span class="text-sm font-semibold text-slate-700" id="mixDisplay">70% Growth / 30% Income</span>
+                        </div>
+                        <input type="range" id="growthPct" min="0" max="100" value="70" step="5">
+                        <div class="flex justify-between text-xs text-slate-500 mt-2">
+                            <div class="text-left">
+                                <span class="font-medium text-slate-700">Growth</span><br>
+                                <span class="text-[10px]">CGT-deferred</span>
+                            </div>
+                            <div class="text-right">
+                                <span class="font-medium text-slate-700">Income</span><br>
+                                <span class="text-[10px]">Taxed yearly</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 4: Tax -->
+                <div class="card">
+                    <h2 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2zM10 8.5a.5.5 0 11-1 0 .5.5 0 011 0zm5 5a.5.5 0 11-1 0 .5.5 0 011 0z" /></svg>
+                        Tax
+                    </h2>
+                    
+                    <div class="input-group">
+                        <label class="label">Marginal Tax Rate (excl. Medicare)</label>
+                        <div class="grid grid-cols-4 gap-2 mb-3" id="taxButtons">
+                            <button class="tax-btn" data-tax="16">16%</button>
+                            <button class="tax-btn active" data-tax="30">30%</button>
+                            <button class="tax-btn" data-tax="37">37%</button>
+                            <button class="tax-btn" data-tax="45">45%</button>
+                        </div>
+                        <div class="input-with-suffix hidden">
+                            <input type="number" id="marginalTaxPct" class="input-field" value="30" min="0" max="45" step="1">
+                            <span class="suffix">%</span>
+                        </div>
+                    </div>
+                    
+                    <label class="flex items-center gap-3 cursor-pointer group">
+                        <div class="relative flex items-center justify-center">
+                            <input type="checkbox" id="medicareLevy" class="peer sr-only">
+                            <div class="w-5 h-5 border-2 border-slate-300 rounded bg-white peer-checked:bg-blue-600 peer-checked:border-blue-600 transition-colors"></div>
+                            <svg class="absolute w-3.5 h-3.5 text-white opacity-0 peer-checked:opacity-100 pointer-events-none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                                <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
+                            </svg>
+                        </div>
+                        <span class="text-sm font-medium text-slate-700 group-hover:text-slate-900">Include 2% Medicare Levy</span>
+                    </label>
+                    <div class="mt-3 text-sm text-slate-500 bg-slate-50 p-3 rounded-lg border border-slate-100">
+                        Effective tax rate: <span id="effectiveTaxDisplay" class="font-semibold text-slate-700">30%</span>
+                    </div>
+                    
+                    <!-- CGT subsection -->
+                    <div class="mt-5 pt-5 border-t border-slate-100">
+                        <label class="label">Capital Gains Tax Method</label>
+                        <div class="toggle-group mb-4" id="cgtMethodToggle">
+                            <div class="toggle-btn active" data-cgt="discount">Discount</div>
+                            <div class="toggle-btn" data-cgt="indexation">Indexation</div>
+                        </div>
+                        
+                        <!-- Discount slider (visible when method=discount) -->
+                        <div id="cgtDiscountGroup">
+                            <div class="flex justify-between mb-2">
+                                <label class="label mb-0" for="cgtDiscountPct">Discount on gains held &gt; 12 months</label>
+                                <span class="text-sm font-semibold text-blue-600" id="cgtDiscountDisplay">50%</span>
+                            </div>
+                            <input type="range" id="cgtDiscountPct" min="0" max="50" value="50" step="5">
+                            <div class="flex justify-between text-xs text-slate-400 mt-1">
+                                <span>0% (no discount)</span>
+                                <span>25% (proposed)</span>
+                                <span>50% (current)</span>
+                            </div>
+                        </div>
+                        
+                        <!-- Indexation inflation input (visible when method=indexation) -->
+                        <div id="cgtIndexationGroup" style="display:none">
+                            <label class="label" for="inflationPct">Inflation Rate (for cost-base indexation)</label>
+                            <div class="input-with-suffix">
+                                <input type="number" id="inflationPct" class="input-field" value="3.0" min="0" max="10" step="0.1">
+                                <span class="suffix">% p.a.</span>
+                            </div>
+                            <p class="text-xs text-slate-500 mt-2">
+                                Pre-1999 method: cost base inflates by CPI; tax applies to <em>real</em> gain at full marginal rate (no discount).
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT COLUMN: RESULTS -->
+            <div class="lg:col-span-7 space-y-6">
+                
+                <!-- Verdict Card -->
+                <div id="verdictCard" class="verdict-card verdict-tie">
+                    <div class="text-sm font-medium opacity-90 mb-1 uppercase tracking-wider">The Verdict</div>
+                    <h2 id="verdictTitle" class="text-3xl sm:text-4xl font-bold mb-2 leading-tight">Calculating...</h2>
+                    <p id="verdictSubtitle" class="text-lg opacity-90">Adjust inputs to see the comparison.</p>
+                    <div id="verdictMortgageFree" class="mt-3 pt-3 border-t border-white/20 text-sm opacity-90"></div>
+                    <div id="verdictBreakeven" class="mt-3 pt-3 border-t border-white/20 text-sm opacity-90"></div>
+                </div>
+                
+                <!-- Stats Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- Offset Stat -->
+                    <div class="stat-card relative overflow-hidden">
+                        <div class="absolute top-0 left-0 w-1 h-full bg-emerald-500"></div>
+                        <div class="stat-label">Offset / Redraw Net Wealth</div>
+                        <div id="offsetNetWealth" class="stat-value text-emerald-600">$0</div>
+                        
+                        <div class="sub-stat">
+                            <span class="sub-stat-label">Interest Saved</span>
+                            <span id="offsetInterestSaved" class="sub-stat-value text-emerald-600">$0</span>
+                        </div>
+                        <div class="sub-stat">
+                            <span class="sub-stat-label">Mortgage Paid Off</span>
+                            <span id="offsetPayoffDate" class="sub-stat-value">Year X</span>
+                        </div>
+                        <div class="sub-stat" id="newPaymentRow" style="display:none">
+                            <span class="sub-stat-label">New Monthly Payment</span>
+                            <span id="offsetNewPayment" class="sub-stat-value text-emerald-600">$0</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Invest Stat -->
+                    <div class="stat-card relative overflow-hidden">
+                        <div class="absolute top-0 left-0 w-1 h-full bg-blue-500"></div>
+                        <div class="stat-label">Invest Net Wealth</div>
+                        <div id="investNetWealth" class="stat-value text-blue-600">$0</div>
+                        
+                        <div class="sub-stat">
+                            <span class="sub-stat-label">Pre-tax Value</span>
+                            <span id="investPreTax" class="sub-stat-value">$0</span>
+                        </div>
+                        <div class="sub-stat">
+                            <span id="investTaxLabel" class="sub-stat-label">Est. CGT on Sale (50% discount)</span>
+                            <span id="investTax" class="sub-stat-value text-red-500">-$0</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Chart Card -->
+                <div class="card">
+                    <h3 class="text-lg font-semibold mb-4">Net Wealth Over Time</h3>
+                    <div class="relative h-[360px] w-full">
+                        <canvas id="wealthChart"></canvas>
+                    </div>
+                </div>
+                
+            </div>
+        </div>
+        
+        <!-- Methodology -->
+        <div class="mt-12 max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+            <details class="group bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                <summary class="flex justify-between items-center font-medium cursor-pointer list-none p-5 text-slate-800 hover:bg-slate-50 transition-colors">
+                    <span class="flex items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                        Methodology & Assumptions
+                    </span>
+                    <span class="transition group-open:rotate-180">
+                        <svg fill="none" height="24" shape-rendering="geometricPrecision" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewBox="0 0 24 24" width="24"><path d="M6 9l6 6 6-6"></path></svg>
+                    </span>
+                </summary>
+                <div class="text-slate-600 text-sm p-5 pt-0 border-t border-slate-100 leading-relaxed space-y-3">
+                    <p>This calculator compares two strategies for deploying extra cash, measuring the resulting <strong>Net Wealth</strong> (Total Assets minus Remaining Mortgage Debt) at the end of the chosen time horizon.</p>
+                    <ul class="list-disc pl-5 space-y-2">
+                        <li><strong>Offset/Redraw:</strong> Interest savings are tax-free. The "After Lump Sum, Repayments" slider controls how much of that benefit goes to faster payoff vs lower monthly payment. <em>Keep Same</em> (slider at 0%) keeps the original repayment, accelerating payoff. <em>New Minimum</em> (slider at 100%) recalculates the minimum repayment as if the lump had been paid into the loan, keeping the original loan term but lowering monthly cash outflow.</li>
+                        <li><strong>Investment — Growth pool:</strong> Liquidated at end of horizon. CGT is computed via one of two methods:
+                            <ul class="list-disc pl-5 mt-1 space-y-1">
+                                <li><strong>Discount:</strong> taxable fraction = (100% − discount %), applied to nominal gain on holdings &gt; 12 months. Default 50% is the current AU rule (post-1999). Slider lets you stress-test reductions to 25% (a commonly proposed reform) or 0% (worst case).</li>
+                                <li><strong>Indexation:</strong> the pre-1999 method. Cost base inflates with CPI; CGT applies at the full marginal rate to the <em>real</em> gain only. Useful for modelling inflation-protected scenarios where the discount has been removed.</li>
+                            </ul>
+                        </li>
+                        <li><strong>Investment — Income pool:</strong> Income-style returns (dividends, interest) are taxed annually at your marginal rate, modelled via a reduced effective return.</li>
+                        <li><strong>Break-even Return:</strong> Binary search for the pre-tax investment return at which Offset and Invest produce equal net wealth at the chosen horizon. All other inputs (tax, CGT method, asset mix, strategy slider) are held fixed.</li>
+                        <li><strong>Recurring Investments:</strong> Simplified CGT (whole-pool discount/indexation applied after month 12), which is slightly favourable vs strict per-lot tracking.</li>
+                        <li><strong>Exclusions:</strong> stamp duty, brokerage fees, franking credits, super contributions, offset account fees, variable interest rate changes. Inflation is only modelled when CGT method = Indexation.</li>
+                    </ul>
+                </div>
+            </details>
+        </div>
+        </div>
+        
+        <div data-page-panel="policy" class="hidden">
+        <section class="mt-8 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8" id="policyImpactSection">
+            <div class="mb-8">
+                <h2 class="text-2xl sm:text-3xl font-bold text-slate-900">What proposed CGT reforms would mean for mortgage holders</h2>
+                <p class="text-slate-500 mt-2 text-base">Six representative Australian profiles, simulated under four CGT regimes.</p>
+                <div class="mt-4 bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm text-slate-700 space-y-1">
+                    <div><strong>The baseline is today&#39;s 50% CGT discount.</strong> Each chart shows how the proposed reforms (33%, 25%, or pre-1999 indexation) would <em>change</em> the offset-vs-invest decision compared to that baseline.</div>
+                    <div><strong>Numbers are the wealth difference between the two strategies</strong> at the end of each profile&#39;s time horizon — how much more money one strategy leaves you with than the other, after tax.</div>
+                    <div class="flex flex-wrap gap-x-6 gap-y-1 mt-1">
+                        <span><span class="inline-block w-3 h-3 rounded-full bg-blue-500 align-middle mr-1.5"></span><strong>Invest ahead</strong> — investing wins by this much</span>
+                        <span><span class="inline-block w-3 h-3 rounded-full bg-emerald-500 align-middle mr-1.5"></span><strong>Offset ahead</strong> — offset/redraw wins by this much</span>
+                        <span><span class="inline-block w-3 h-3 rounded-full bg-slate-400 align-middle mr-1.5"></span><strong>Tied</strong> — within ~$1,000</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="border-b border-slate-200 mb-6 overflow-x-auto">
+                <nav class="flex gap-1 -mb-px" id="policyTabs">
+                    <button data-tab="1" class="policy-tab px-4 py-3 text-sm font-medium text-slate-500 border-b-2 border-transparent hover:text-slate-700 whitespace-nowrap">Slope chart</button>
+                    <button data-tab="2" class="policy-tab px-4 py-3 text-sm font-medium text-slate-500 border-b-2 border-transparent hover:text-slate-700 whitespace-nowrap">Everyday equivalents</button>
+                    <button data-tab="4" class="policy-tab px-4 py-3 text-sm font-medium border-b-2 border-blue-600 text-blue-600 whitespace-nowrap">Mortgage-free dates</button>
+                    <button data-tab="5" class="policy-tab px-4 py-3 text-sm font-medium text-slate-500 border-b-2 border-transparent hover:text-slate-700 whitespace-nowrap">Waffle cards</button>
+                </nav>
+            </div>
+            <div id="policyTabPanels">
+                <div data-panel="1" class="hidden card mb-8">
+                    <details class="mb-5 bg-slate-50 border border-slate-200 rounded-lg group">
+                        <summary class="cursor-pointer p-3 text-sm font-semibold text-slate-700 hover:text-slate-900 list-none flex justify-between items-center">
+                            <span>How this slope chart works</span>
+                            <span class="text-slate-400 group-open:rotate-180 transition-transform">▾</span>
+                        </summary>
+                        <div class="px-3 pb-3 text-xs text-slate-600 space-y-2 leading-relaxed">
+                            <p><strong>Question being answered:</strong> "How much MORE wealth does Invest leave you with than Offset, at the end of the time horizon, under each CGT regime?"</p>
+                            <p><strong>Hold-to-horizon assumption:</strong> you deploy your extra cash into either offset or investing, you continue paying only the <em>minimum mortgage repayment</em> the whole time, and you keep the investment running for the full horizon (matched to each profile&#39;s remaining mortgage term). At the end, you liquidate the investment in one shot, pay CGT under the regime shown on the X-axis, and compare net wealth.</p>
+                            <p><strong>Y-axis:</strong> wealth difference (Invest net wealth − Offset net wealth) at horizon end. Positive = invest wins; negative = offset wins. Dashed line at $0 marks where the strategies tie.</p>
+                            <p><strong>Lines move left-to-right</strong> across the four CGT regimes, so you can read the policy story as a slope: the steeper the drop from "Current 50%" to "Reform 25%", the more that profile loses if the discount is cut.</p>
+                            <p class="text-slate-500"><strong>Different from "Mortgage-free dates":</strong> that tab assumes you sell investments early to clear the loan ASAP. This tab assumes you don&#39;t sell early — you ride the full horizon and measure final wealth.</p>
+                        </div>
+                    </details>
+                    <div id="policyChartContainer" class="w-full relative">
+                        <svg id="policyChart" viewBox="0 0 960 480" preserveAspectRatio="xMidYMid meet" class="w-full h-auto"></svg>
+                    </div>
+                </div>
+                <div data-panel="2" class="hidden card mb-8">
+                    <details class="mb-5 bg-slate-50 border border-slate-200 rounded-lg group">
+                        <summary class="cursor-pointer p-3 text-sm font-semibold text-slate-700 hover:text-slate-900 list-none flex justify-between items-center">
+                            <span>How "everyday equivalents" works</span>
+                            <span class="text-slate-400 group-open:rotate-180 transition-transform">▾</span>
+                        </summary>
+                        <div class="px-3 pb-3 text-xs text-slate-600 space-y-2 leading-relaxed">
+                            <p><strong>Question being answered:</strong> "Today (50% CGT) one strategy leaves us $X richer than the other. Under each proposed reform, how does that change — translated into things we actually spend money on?"</p>
+                            <p><strong>Hold-to-horizon assumption:</strong> same as Slope chart. You hold the investment for the full horizon, pay only minimum mortgage repayments, and liquidate at the end (paying CGT in one event). The dollar difference between Invest and Offset at horizon end is what gets translated into AU 2026 cost-of-living equivalents.</p>
+                            <p><strong>Translations (AU 2026):</strong> fortnight of take-home pay ≈ $3,144 · weekly rent (capital cities median) ≈ $724 · weekly groceries ≈ $204. The "≈ X fortnights of take-home pay or Y weeks of rent" line picks the most relatable units based on the magnitude.</p>
+                            <p><strong>"FLIPS" badge:</strong> appears when the reform changes the winner — e.g., today Invest wins for Marcus, but under the 25% reform Offset wins. That&#39;s a strategy reversal, not just a smaller margin.</p>
+                            <p class="text-slate-500"><strong>Different from "Mortgage-free dates":</strong> that tab measures <em>when</em> you could clear the loan; this tab measures <em>how much wealthier</em> you are at the end of holding. Two different questions for two different goals.</p>
+                        </div>
+                    </details>
+                    <div id="everydayEquivalentsGrid"></div>
+                </div>
+                <div data-panel="4" class="card mb-8">
+                    <details class="mb-5 bg-slate-50 border border-slate-200 rounded-lg group">
+                        <summary class="cursor-pointer p-3 text-sm font-semibold text-slate-700 hover:text-slate-900 list-none flex justify-between items-center">
+                            <span>How "mortgage-free date" is calculated</span>
+                            <span class="text-slate-400 group-open:rotate-180 transition-transform">▾</span>
+                        </summary>
+                        <div class="px-3 pb-3 text-xs text-slate-600 space-y-2 leading-relaxed">
+                            <p><strong>Question being answered:</strong> "What's the earliest month you could fully clear the mortgage under each strategy?"</p>
+                            <p><strong>Offset path (green bar):</strong> the year your offset balance grows large enough to cover the remaining loan. At that moment you could withdraw the offset and pay off the loan in full — you&#39;re effectively debt-free even if the loan&#39;s principal isn&#39;t zero.</p>
+                            <p><strong>Invest path (blue bars):</strong> the year your after-tax investment value catches up with the baseline remaining loan. At that moment, you <em>sell the entire portfolio in one go</em>, pay CGT (under the chosen regime), and use the proceeds to clear the mortgage. The mortgage runs at minimum baseline repayments the whole time — no extra repayments along the way.</p>
+                            <p><strong>CGT details:</strong> tax is paid in one event when you liquidate. The CGT discount (50% / 33% / 25%) only applies to gains held &gt; 12 months — earlier liquidation pays full marginal rate on the whole gain. Indexation method indexes the cost base by the inflation rate before applying full marginal tax.</p>
+                            <p><strong>"Doesn&#39;t clear" (grey bar):</strong> at the end of the profile&#39;s horizon, even after-tax invest value still doesn&#39;t cover the remaining loan. Label shows the shortfall (e.g. <em>"Falls short by $105k"</em>).</p>
+                            <p><strong>Caveats:</strong> uses smooth deterministic returns (no market-timing risk). Assumes a single liquidation event with no slippage. Doesn&#39;t model what happens after clearing the loan.</p>
+                            <p class="text-slate-500"><strong>Different from the other tabs:</strong> Slope chart, Everyday equivalents, and Waffle cards all measure <em>net wealth at the end of the chosen horizon</em> assuming you <em>hold</em> the investment (no early sale). This tab uses a different question — when could you stop and walk away mortgage-free.</p>
+                        </div>
+                    </details>
+                    <svg id="timelineChart" viewBox="0 0 960 600" preserveAspectRatio="xMidYMid meet" class="w-full h-auto"></svg>
+                </div>
+                <div data-panel="5" class="hidden card mb-8">
+                    <details class="mb-5 bg-slate-50 border border-slate-200 rounded-lg group">
+                        <summary class="cursor-pointer p-3 text-sm font-semibold text-slate-700 hover:text-slate-900 list-none flex justify-between items-center">
+                            <span>How "waffle cards" work</span>
+                            <span class="text-slate-400 group-open:rotate-180 transition-transform">▾</span>
+                        </summary>
+                        <div class="px-3 pb-3 text-xs text-slate-600 space-y-2 leading-relaxed">
+                            <p><strong>Question being answered:</strong> "Under the proposed 25% CGT reform, how much wealthier (or poorer) is each profile at the end of their horizon, drawn as a count of everyday things?"</p>
+                            <p><strong>Hold-to-horizon assumption:</strong> same as Slope chart and Everyday equivalents. Each card shows the wealth gap at the end of the chosen horizon, assuming the investment runs the full horizon and is liquidated in one event at the end (with CGT under the 25% reform). The mortgage runs at minimum repayments throughout — no extras.</p>
+                            <p><strong>Pictograph translations:</strong> 💰 = fortnights of take-home pay (~$3,144 ea), 🏠 = months of rent in capital cities (~$3,140/mo ea), 🛒 = months of groceries (~$884/mo ea). Counts capped at 20 icons (a small "..." indicates more).</p>
+                            <p><strong>Card colour:</strong> blue border = Invest leaves them ahead; green border = Offset leaves them ahead; grey = within $1,000. The "FLIPS to" badge appears when this reform reverses today&#39;s winner for that profile.</p>
+                            <p class="text-slate-500"><strong>Different from "Mortgage-free dates":</strong> that tab measures <em>when</em> you could be debt-free; this tab measures <em>how much</em> better/worse off you are if you stay invested to the end.</p>
+                        </div>
+                    </details>
+                    <div id="waffleCards" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+                </div>
+            </div>
+            
+            <!-- Profile Cards Grid -->
+            <div id="policyProfilesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
+                <!-- Cards will be injected here by JS -->
+            </div>
+            
+            <!-- Key Insights -->
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-5 mb-8">
+                <h3 class="text-lg font-semibold text-slate-900 mb-3">Key Insights</h3>
+                <ul id="policyInsightsList" class="list-disc pl-5 space-y-2 text-slate-700 text-sm">
+                    <!-- Insights will be injected here by JS -->
+                </ul>
+            </div>
+        </section>
+        </div>
+    </main>
+
+    <footer class="bg-slate-50 border-t border-slate-200 py-8 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-sm text-slate-500 space-y-3">
+            <p>This calculator is for educational purposes only and is not financial advice. Tax treatment is general in nature and based on Australian rules as of 2024-25. Consult a licensed financial adviser and tax professional before making decisions.</p>
+            <p class="pt-3 border-t border-slate-200 max-w-md mx-auto">
+                Made by <a href="mailto:anton@malinski.com.au" class="text-slate-700 hover:text-blue-600 underline decoration-slate-300 hover:decoration-blue-400 underline-offset-2">Anton Malinski</a>
+                with <a href="https://claude.ai" target="_blank" rel="noopener" class="text-slate-700 hover:text-blue-600 underline decoration-slate-300 hover:decoration-blue-400 underline-offset-2">Claude</a>
+                · <a href="#calculator" class="text-slate-500 hover:text-blue-600 underline decoration-slate-300 hover:decoration-blue-400 underline-offset-2">Calculator</a>
+                · <a href="#policy/timeline" class="text-slate-500 hover:text-blue-600 underline decoration-slate-300 hover:decoration-blue-400 underline-offset-2">Policy Impact</a>
+            </p>
+        </div>
+    </footer>
+
+    <script>
+        // --- Constants & Helpers ---
+        const AU_ANCHORS = {
+            weeklyGroceries: 204,        // Finder 2026
+            weeklyRentCapitals: 724,     // Cotality Mar 2026 (combined capitals median)
+            monthlyUtilities: 180,       // Life Calculators AU
+            fortnightlyTakehome: 3144,   // ABS AWE + 2025-26 tax (full-time avg)
+            dailyChildcare: 139,         // pre-CCS national avg
+        };
+        const monthsPerYear = 12;
+        function monthlyRate(annualPct) { return annualPct / 100 / monthsPerYear; }
+        function pmt(balance, monthlyRateVal, totalMonths) {
+            if (monthlyRateVal === 0) return balance / totalMonths;
+            return balance * (monthlyRateVal * Math.pow(1 + monthlyRateVal, totalMonths))
+                           / (Math.pow(1 + monthlyRateVal, totalMonths) - 1);
+        }
+        
+        function formatCurrency(value) {
+            return new Intl.NumberFormat('en-AU', { style: 'currency', currency: 'AUD', maximumFractionDigits: 0 }).format(value);
+        }
+
+        // --- Simulation Logic ---
+        
+        // Step 1: Simulate mortgage with NO extra contribution (baseline)
+        function simulateBaseline(loanBalance, loanRatePct, loanTermYears, horizonYears) {
+            const mr = monthlyRate(loanRatePct);
+            const totalMonths = loanTermYears * 12;
+            const horizonMonths = horizonYears * 12;
+            const payment = pmt(loanBalance, mr, totalMonths);
+            let bal = loanBalance;
+            const balanceByMonth = [bal];
+            let totalInterest = 0;
+            
+            for (let m = 1; m <= horizonMonths; m++) {
+                if (bal <= 0) { balanceByMonth.push(0); continue; }
+                const interest = bal * mr;
+                totalInterest += interest;
+                const principal = Math.min(payment - interest, bal);
+                bal = Math.max(0, bal - principal);
+                balanceByMonth.push(bal);
+            }
+            return { balanceByMonth, payment, totalInterest };
+        }
+
+        // Step 2: Simulate mortgage WITH offset (lump sum or recurring)
+        // strategyPct (0-100): only meaningful for lump mode.
+        //   0 = keep original min payment (faster payoff, more interest saved)
+        //   100 = drop to new min PMT(loan-lump, rate, term) (lower monthly payment, original loan term)
+        //   in-between linearly interpolates between those two payment amounts.
+        function simulateOffset(loanBalance, loanRatePct, loanTermYears, horizonYears, mode, contribution, strategyPct) {
+            const mr = monthlyRate(loanRatePct);
+            const totalMonths = loanTermYears * 12;
+            const horizonMonths = horizonYears * 12;
+            const originalPayment = pmt(loanBalance, mr, totalMonths);
+            let payment = originalPayment;
+            if (mode === 'lump' && contribution < loanBalance && strategyPct > 0) {
+                const reducedPayment = pmt(loanBalance - contribution, mr, totalMonths);
+                payment = originalPayment - (originalPayment - reducedPayment) * (strategyPct / 100);
+            }
+            let bal = loanBalance;
+            let offset = (mode === "lump") ? contribution : 0;
+            const monthlyOffsetContribution = (mode === "recurring") ? contribution : 0;
+            const balanceByMonth = [bal];
+            const offsetByMonth = [offset];
+            let totalInterest = 0;
+            let payoffMonth = -1;
+            
+            for (let m = 1; m <= horizonMonths; m++) {
+                offset += monthlyOffsetContribution;
+                if (bal <= 0) {
+                    if (payoffMonth === -1) payoffMonth = m - 1;
+                    balanceByMonth.push(0);
+                    offsetByMonth.push(offset);
+                    continue;
+                }
+                const effectiveBal = Math.max(0, bal - offset);
+                const interest = effectiveBal * mr;
+                totalInterest += interest;
+                const principal = Math.min(payment - interest, bal);
+                bal = Math.max(0, bal - principal);
+                
+                if (bal <= 0 && payoffMonth === -1) payoffMonth = m;
+                
+                balanceByMonth.push(bal);
+                offsetByMonth.push(offset);
+            }
+            return { balanceByMonth, offsetByMonth, payment, originalPayment, totalInterest, payoffMonth };
+        }
+
+        // Step 3: Simulate investment alternative
+        // cgtMethod: 'discount' (taxable fraction = 1 - cgtDiscountPct/100 for >12mo holdings)
+        //          | 'indexation' (cost base inflated by inflationPct yearly; tax at full rate on real gain)
+        function simulateInvestment(mode, contribution, horizonYears, investReturnPct, growthPct, incomePct, marginalTaxPct, cgtMethod, cgtDiscountPct, inflationPct) {
+            const horizonMonths = horizonYears * 12;
+            const effectiveIncomeAnnualPct = investReturnPct * (1 - marginalTaxPct / 100);
+            const monthlyGrowthRate = Math.pow(1 + investReturnPct / 100, 1 / 12) - 1;
+            const monthlyIncomeRate = Math.pow(1 + effectiveIncomeAnnualPct / 100, 1 / 12) - 1;
+            const monthlyInflationRate = Math.pow(1 + (inflationPct || 0) / 100, 1 / 12) - 1;
+
+            const initial = (mode === "lump") ? contribution : 0;
+            const monthlyContrib = (mode === "recurring") ? contribution : 0;
+
+            let growthPool = initial * (growthPct / 100);
+            let incomePool = initial * (incomePct / 100);
+            let growthCostBase = growthPool;
+            let indexedCostBase = growthPool;
+
+            const netWealthByMonth = [initial];
+            const grossByMonth = [initial];
+            const taxByMonth = [0];
+
+            for (let m = 1; m <= horizonMonths; m++) {
+                growthPool *= (1 + monthlyGrowthRate);
+                incomePool *= (1 + monthlyIncomeRate);
+                indexedCostBase *= (1 + monthlyInflationRate);
+                
+                const gContrib = monthlyContrib * (growthPct / 100);
+                const iContrib = monthlyContrib * (incomePct / 100);
+                growthPool += gContrib;
+                incomePool += iContrib;
+                growthCostBase += gContrib;
+                indexedCostBase += gContrib;
+
+                const gross = growthPool + incomePool;
+                grossByMonth.push(gross);
+
+                let cgtTax;
+                if (cgtMethod === 'indexation') {
+                    const realGain = (m > 12) ? Math.max(0, growthPool - indexedCostBase) : Math.max(0, growthPool - growthCostBase);
+                    cgtTax = realGain * (marginalTaxPct / 100);
+                } else {
+                    const nominalGain = Math.max(0, growthPool - growthCostBase);
+                    const taxableFraction = (m > 12) ? (1 - (cgtDiscountPct || 0) / 100) : 1.0;
+                    cgtTax = nominalGain * taxableFraction * (marginalTaxPct / 100);
+                }
+                const afterTax = gross - cgtTax;
+                
+                netWealthByMonth.push(afterTax);
+                taxByMonth.push(cgtTax);
+            }
+
+            return { grossByMonth, netWealthByMonth, taxByMonth };
+        }
+
+        // Binary search for the investment return rate where Offset NW == Invest NW at horizon.
+        // Returns null if no break-even exists in [0, 30]% range.
+        function findBreakEvenReturn(loanBalance, loanRatePct, loanTermYears, horizonYears, mode, contribution, strategyPct, growthPct, incomePct, marginalTaxPct, cgtMethod, cgtDiscountPct, inflationPct) {
+            const horizonMonths = horizonYears * 12;
+            const baseline = simulateBaseline(loanBalance, loanRatePct, loanTermYears, horizonYears);
+            const offset = simulateOffset(loanBalance, loanRatePct, loanTermYears, horizonYears, mode, contribution, strategyPct);
+            const offsetNW = offset.offsetByMonth[horizonMonths] - offset.balanceByMonth[horizonMonths];
+            
+            const diff = (returnPct) => {
+                const inv = simulateInvestment(mode, contribution, horizonYears, returnPct, growthPct, incomePct, marginalTaxPct, cgtMethod, cgtDiscountPct, inflationPct);
+                const investNW = inv.netWealthByMonth[horizonMonths] - baseline.balanceByMonth[horizonMonths];
+                return investNW - offsetNW;
+            };
+            
+            let lo = 0, hi = 30;
+            const dLo = diff(lo), dHi = diff(hi);
+            if (dLo > 0 && dHi > 0) return { rate: null, reason: 'invest_dominates' };
+            if (dLo < 0 && dHi < 0) return { rate: null, reason: 'offset_dominates' };
+            
+            for (let i = 0; i < 40; i++) {
+                const mid = (lo + hi) / 2;
+                const dMid = diff(mid);
+                if (Math.abs(dMid) < 100) return { rate: mid, reason: 'found' };
+                if ((dMid > 0) === (dHi > 0)) hi = mid; else lo = mid;
+            }
+            return { rate: (lo + hi) / 2, reason: 'found' };
+        }
+
+        // --- UI State & Elements ---
+        let chartInstance = null;
+        
+        // Inputs
+        const els = {
+            loanBalance: document.getElementById('loanBalance'),
+            loanRatePct: document.getElementById('loanRatePct'),
+            loanTermYears: document.getElementById('loanTermYears'),
+            contributionAmount: document.getElementById('contributionAmount'),
+            horizonYears: document.getElementById('horizonYears'),
+            investReturnPct: document.getElementById('investReturnPct'),
+            growthPct: document.getElementById('growthPct'),
+            marginalTaxPct: document.getElementById('marginalTaxPct'),
+            medicareLevy: document.getElementById('medicareLevy'),
+            
+            // Displays
+            horizonDisplay: document.getElementById('horizonDisplay'),
+            horizonMaxLabel: document.getElementById('horizonMaxLabel'),
+            mixDisplay: document.getElementById('mixDisplay'),
+            effectiveTaxDisplay: document.getElementById('effectiveTaxDisplay'),
+            contributionLabel: document.getElementById('contributionLabel'),
+            minMonthlyRepayment: document.getElementById('minMonthlyRepayment'),
+            strategyGroup: document.getElementById('strategyGroup'),
+            strategySlider: document.getElementById('strategySlider'),
+            strategyDisplay: document.getElementById('strategyDisplay'),
+            cgtDiscountPct: document.getElementById('cgtDiscountPct'),
+            cgtDiscountDisplay: document.getElementById('cgtDiscountDisplay'),
+            cgtDiscountGroup: document.getElementById('cgtDiscountGroup'),
+            cgtIndexationGroup: document.getElementById('cgtIndexationGroup'),
+            inflationPct: document.getElementById('inflationPct'),
+            
+            // Results
+            verdictCard: document.getElementById('verdictCard'),
+            verdictTitle: document.getElementById('verdictTitle'),
+            verdictSubtitle: document.getElementById('verdictSubtitle'),
+            verdictMortgageFree: document.getElementById('verdictMortgageFree'),
+            verdictBreakeven: document.getElementById('verdictBreakeven'),
+            
+            offsetNetWealth: document.getElementById('offsetNetWealth'),
+            offsetInterestSaved: document.getElementById('offsetInterestSaved'),
+            offsetPayoffDate: document.getElementById('offsetPayoffDate'),
+            newPaymentRow: document.getElementById('newPaymentRow'),
+            offsetNewPayment: document.getElementById('offsetNewPayment'),
+            
+            investNetWealth: document.getElementById('investNetWealth'),
+            investPreTax: document.getElementById('investPreTax'),
+            investTax: document.getElementById('investTax'),
+            investTaxLabel: document.getElementById('investTaxLabel'),
+        };
+
+        let currentMode = 'lump';
+        let currentCgtMethod = 'discount';
+
+        // --- Event Listeners ---
+        
+        // Mode Toggle (scoped to #modeToggle so it doesn't clobber other toggle groups)
+        document.querySelectorAll('#modeToggle .toggle-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                document.querySelectorAll('#modeToggle .toggle-btn').forEach(b => b.classList.remove('active'));
+                e.target.classList.add('active');
+                currentMode = e.target.dataset.mode;
+                els.contributionLabel.textContent = currentMode === 'lump' ? 'Lump Sum Amount' : 'Monthly Amount';
+                
+                // Adjust default contribution when switching to make sense
+                if (currentMode === 'recurring' && Number(els.contributionAmount.value) > 10000) {
+                    els.contributionAmount.value = 1000;
+                } else if (currentMode === 'lump' && Number(els.contributionAmount.value) < 10000) {
+                    els.contributionAmount.value = 50000;
+                }
+                
+                calculateAndRender();
+            });
+        });
+        
+        // CGT Method Toggle (Discount vs Indexation)
+        document.querySelectorAll('#cgtMethodToggle .toggle-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                document.querySelectorAll('#cgtMethodToggle .toggle-btn').forEach(b => b.classList.remove('active'));
+                e.target.classList.add('active');
+                currentCgtMethod = e.target.dataset.cgt;
+                els.cgtDiscountGroup.style.display = (currentCgtMethod === 'discount') ? '' : 'none';
+                els.cgtIndexationGroup.style.display = (currentCgtMethod === 'indexation') ? '' : 'none';
+                calculateAndRender();
+            });
+        });
+
+        // Tax Buttons
+        document.querySelectorAll('.tax-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                document.querySelectorAll('.tax-btn').forEach(b => b.classList.remove('active'));
+                e.target.classList.add('active');
+                els.marginalTaxPct.value = e.target.dataset.tax;
+                calculateAndRender();
+            });
+        });
+
+        // All other inputs
+        Object.values(els).forEach(el => {
+            if (el && (el.tagName === 'INPUT' || el.tagName === 'SELECT')) {
+                el.addEventListener('input', calculateAndRender);
+            }
+        });
+
+        // --- Main Calculation & Render ---
+        function calculateAndRender() {
+            // 1. Read & Validate Inputs
+            const loanBalance = Number(els.loanBalance.value) || 0;
+            const loanRatePct = Number(els.loanRatePct.value) || 0;
+            const loanTermYears = Number(els.loanTermYears.value) || 1;
+            const contribution = Number(els.contributionAmount.value) || 0;
+            
+            // Clamp horizon to loan term
+            els.horizonYears.max = loanTermYears;
+            els.horizonMaxLabel.textContent = loanTermYears + ' yrs';
+            let horizonYears = Number(els.horizonYears.value) || 1;
+            if (horizonYears > loanTermYears) {
+                horizonYears = loanTermYears;
+                els.horizonYears.value = horizonYears;
+            }
+            els.horizonDisplay.textContent = horizonYears + (horizonYears === 1 ? ' year' : ' years');
+            
+            const investReturnPct = Number(els.investReturnPct.value) || 0;
+            const growthPct = Number(els.growthPct.value) || 0;
+            const incomePct = 100 - growthPct;
+            els.mixDisplay.textContent = `${growthPct}% Growth / ${incomePct}% Income`;
+            
+            let baseTax = Number(els.marginalTaxPct.value) || 0;
+            const hasMedicare = els.medicareLevy.checked;
+            const marginalTaxPct = baseTax + (hasMedicare ? 2 : 0);
+            els.effectiveTaxDisplay.textContent = marginalTaxPct + '%';
+            
+            const strategyPct = (currentMode === 'lump') ? Number(els.strategySlider.value) || 0 : 0;
+            const cgtDiscountPct = Number(els.cgtDiscountPct.value) || 0;
+            els.cgtDiscountDisplay.textContent = cgtDiscountPct + '%';
+            const inflationPct = Number(els.inflationPct.value) || 0;
+
+            // 2. Run Simulations
+            const baseline = simulateBaseline(loanBalance, loanRatePct, loanTermYears, horizonYears);
+            const offset = simulateOffset(loanBalance, loanRatePct, loanTermYears, horizonYears, currentMode, contribution, strategyPct);
+            const invest = simulateInvestment(currentMode, contribution, horizonYears, investReturnPct, growthPct, incomePct, marginalTaxPct, currentCgtMethod, cgtDiscountPct, inflationPct);
+            
+            els.minMonthlyRepayment.textContent = formatCurrency(baseline.payment);
+            els.strategyGroup.style.display = (currentMode === 'lump') ? '' : 'none';
+            els.strategyDisplay.textContent = formatCurrency(offset.payment) + ' / mo';
+
+            // 3. Compute Net Wealth Series
+            const horizonMonths = horizonYears * 12;
+            const offsetNetWealthSeries = [];
+            const investNetWealthSeries = [];
+            const labels = [];
+
+            for (let m = 0; m <= horizonMonths; m++) {
+                const offsetNW = offset.offsetByMonth[m] - offset.balanceByMonth[m];
+                const investNW = invest.netWealthByMonth[m] - baseline.balanceByMonth[m];
+                
+                offsetNetWealthSeries.push(offsetNW);
+                investNetWealthSeries.push(investNW);
+                
+                if (m % 12 === 0) {
+                    labels.push('Year ' + (m / 12));
+                } else {
+                    labels.push('');
+                }
+            }
+
+            // 4. Final Values
+            const finalOffsetNW = offsetNetWealthSeries[horizonMonths];
+            const finalInvestNW = investNetWealthSeries[horizonMonths];
+            const diff = finalOffsetNW - finalInvestNW;
+            const absDiff = Math.abs(diff);
+
+            // 5. Update UI
+            
+            // Verdict
+            els.verdictCard.className = 'verdict-card';
+            if (absDiff <= 1000) {
+                els.verdictCard.classList.add('verdict-tie');
+                els.verdictTitle.innerHTML = 'Roughly equal';
+                els.verdictSubtitle.textContent = 'Too close to call. Both strategies yield similar net wealth.';
+            } else if (diff > 0) {
+                els.verdictCard.classList.add('verdict-offset');
+                els.verdictTitle.innerHTML = `💰 Offset wins by ${formatCurrency(absDiff)}`;
+                els.verdictSubtitle.textContent = `Offset/Redraw beats investing by ${formatCurrency(absDiff)} over ${horizonYears} years (after tax).`;
+            } else {
+                els.verdictCard.classList.add('verdict-invest');
+                els.verdictTitle.innerHTML = `📈 Invest wins by ${formatCurrency(absDiff)}`;
+                els.verdictSubtitle.textContent = `Investing beats Offset/Redraw by ${formatCurrency(absDiff)} over ${horizonYears} years (after tax).`;
+            }
+            
+            // Mortgage-free year: when can you actually walk away from the loan under each path?
+            // Searches up to 50 years (or 5x horizon) so the answer isn't capped by the user's chosen horizon.
+            const mfMaxYears = Math.max(50, horizonYears * 3, loanTermYears + 5);
+            const mfMaxMonths = mfMaxYears * 12;
+            const currentYear = 2026;
+            
+            // Baseline: minimum repayments only, no extras
+            let baselineMfMonth = loanTermYears * 12;
+            const baselineLong = simulateBaseline(loanBalance, loanRatePct, loanTermYears, mfMaxYears);
+            for (let m = 0; m <= mfMaxMonths && m < baselineLong.balanceByMonth.length; m++) {
+                if (baselineLong.balanceByMonth[m] <= 0) { baselineMfMonth = m; break; }
+            }
+            
+            const offsetLong = simulateOffset(loanBalance, loanRatePct, loanTermYears, mfMaxYears, currentMode, contribution, strategyPct);
+            let offsetMfMonth = -1;
+            for (let m = 0; m <= mfMaxMonths && m < offsetLong.balanceByMonth.length; m++) {
+                if (offsetLong.offsetByMonth[m] >= offsetLong.balanceByMonth[m]) { offsetMfMonth = m; break; }
+            }
+            
+            const investLong = simulateInvestment(currentMode, contribution, mfMaxYears, investReturnPct, growthPct, incomePct, marginalTaxPct, currentCgtMethod, cgtDiscountPct, inflationPct);
+            let investMfMonth = -1;
+            for (let m = 1; m <= mfMaxMonths && m < investLong.netWealthByMonth.length; m++) {
+                if (investLong.netWealthByMonth[m] >= baselineLong.balanceByMonth[m]) { investMfMonth = m; break; }
+            }
+            
+            const fmtMfYear = (mo) => {
+                if (mo < 0) return 'after ' + mfMaxYears + 'y';
+                const y = mo / 12;
+                return currentYear + Math.ceil(y) + ' (' + y.toFixed(1) + 'y)';
+            };
+            const baselineYr = baselineMfMonth / 12;
+            const baselineSavedOffset = offsetMfMonth >= 0 ? (baselineMfMonth - offsetMfMonth) / 12 : null;
+            const baselineSavedInvest = investMfMonth >= 0 ? (baselineMfMonth - investMfMonth) / 12 : null;
+            const fmtSaved = (yrs) => yrs === null ? '' : (yrs > 0 ? ' (' + yrs.toFixed(1) + 'y sooner)' : ' (' + Math.abs(yrs).toFixed(1) + 'y later)');
+            
+            els.verdictMortgageFree.innerHTML =
+                '🏠 <strong>Mortgage-free year</strong><br>' +
+                '<span class="opacity-75">Do nothing extra:</span> <strong>' + fmtMfYear(baselineMfMonth) + '</strong><br>' +
+                '<span class="opacity-75">Offset:</span> <strong>' + fmtMfYear(offsetMfMonth) + '</strong>' + fmtSaved(baselineSavedOffset) + '<br>' +
+                '<span class="opacity-75">Invest+sell:</span> <strong>' + fmtMfYear(investMfMonth) + '</strong>' + fmtSaved(baselineSavedInvest);
+            
+            const breakeven = findBreakEvenReturn(loanBalance, loanRatePct, loanTermYears, horizonYears, currentMode, contribution, strategyPct, growthPct, incomePct, marginalTaxPct, currentCgtMethod, cgtDiscountPct, inflationPct);
+            if (breakeven.rate !== null) {
+                const direction = breakeven.rate > investReturnPct ? 'rise above' : 'stay above';
+                els.verdictBreakeven.innerHTML = `⚖️ <strong>Break-even at ${breakeven.rate.toFixed(2)}% return</strong> — investing wins only if your investment can ${direction} this rate (after-tax-equivalent).`;
+            } else if (breakeven.reason === 'invest_dominates') {
+                els.verdictBreakeven.innerHTML = `⚖️ Invest dominates — even a 0% return beats offset under these settings.`;
+            } else {
+                els.verdictBreakeven.innerHTML = `⚖️ Offset dominates — even a 30% return can't beat offset under these settings.`;
+            }
+
+            // Offset Stats
+            els.offsetNetWealth.textContent = formatCurrency(finalOffsetNW);
+            const interestSaved = baseline.totalInterest - offset.totalInterest;
+            els.offsetInterestSaved.textContent = formatCurrency(interestSaved);
+            
+            if (offset.payoffMonth !== -1 && offset.payoffMonth <= horizonMonths) {
+                const payoffYear = (offset.payoffMonth / 12).toFixed(1);
+                els.offsetPayoffDate.textContent = `Year ${payoffYear}`;
+            } else {
+                els.offsetPayoffDate.textContent = `> ${horizonYears} years`;
+            }
+            
+            const showNewPayment = (currentMode === 'lump' && Math.abs(offset.payment - offset.originalPayment) > 0.5);
+            els.newPaymentRow.style.display = showNewPayment ? '' : 'none';
+            if (showNewPayment) {
+                els.offsetNewPayment.textContent = formatCurrency(offset.payment);
+            }
+
+            // Invest Stats
+            els.investNetWealth.textContent = formatCurrency(finalInvestNW);
+            els.investPreTax.textContent = formatCurrency(invest.grossByMonth[horizonMonths]);
+            els.investTax.textContent = '-' + formatCurrency(invest.taxByMonth[horizonMonths]);
+            els.investTaxLabel.textContent = (currentCgtMethod === 'indexation')
+                ? `Est. Tax on Real Gain (indexed @ ${inflationPct}% CPI)`
+                : (cgtDiscountPct > 0
+                    ? `Est. CGT on Sale (${cgtDiscountPct}% discount)`
+                    : 'Est. CGT on Sale (no discount)');
+
+            // 6. Update Chart
+            updateChart(labels, offsetNetWealthSeries, investNetWealthSeries);
+            
+            // 7. Persist state
+            saveState();
+        }
+
+        function updateChart(labels, offsetData, investData) {
+            const ctx = document.getElementById('wealthChart').getContext('2d');
+            
+            if (chartInstance) {
+                chartInstance.data.labels = labels;
+                chartInstance.data.datasets[0].data = offsetData;
+                chartInstance.data.datasets[1].data = investData;
+                chartInstance.update();
+                return;
+            }
+
+            Chart.defaults.font.family = "'Inter', sans-serif";
+            Chart.defaults.color = '#64748b';
+
+            chartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Offset / Redraw',
+                            data: offsetData,
+                            borderColor: '#10b981', // emerald-500
+                            backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                            borderWidth: 3,
+                            tension: 0.3,
+                            fill: true,
+                            pointRadius: 0,
+                            pointHoverRadius: 6
+                        },
+                        {
+                            label: 'Invest',
+                            data: investData,
+                            borderColor: '#3b82f6', // blue-500
+                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                            borderWidth: 3,
+                            tension: 0.3,
+                            fill: true,
+                            pointRadius: 0,
+                            pointHoverRadius: 6
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false,
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            align: 'end',
+                            labels: {
+                                usePointStyle: true,
+                                boxWidth: 8,
+                                font: {
+                                    weight: '600'
+                                }
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(15, 23, 42, 0.9)',
+                            titleFont: { size: 13 },
+                            bodyFont: { size: 14, weight: '500' },
+                            padding: 12,
+                            cornerRadius: 8,
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed.y !== null) {
+                                        label += new Intl.NumberFormat('en-AU', { style: 'currency', currency: 'AUD', maximumFractionDigits: 0 }).format(context.parsed.y);
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: {
+                                display: false,
+                                drawBorder: false
+                            },
+                            ticks: {
+                                autoSkip: false,
+                                maxRotation: 0,
+                                callback: function(val, index) {
+                                    // Only render label every 12 months (yearly markers)
+                                    return index % 12 === 0 ? this.getLabelForValue(val) : '';
+                                }
+                            }
+                        },
+                        y: {
+                            grid: {
+                                color: '#f1f5f9',
+                                drawBorder: false
+                            },
+                            ticks: {
+                                callback: function(value) {
+                                    return '$' + (value / 1000) + 'k';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // --- Persistence ---
+        const STORAGE_KEY = 'mortgage-calc-v1';
+        
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                    loanBalance: els.loanBalance.value,
+                    loanRatePct: els.loanRatePct.value,
+                    loanTermYears: els.loanTermYears.value,
+                    contributionAmount: els.contributionAmount.value,
+                    horizonYears: els.horizonYears.value,
+                    investReturnPct: els.investReturnPct.value,
+                    growthPct: els.growthPct.value,
+                    marginalTaxPct: els.marginalTaxPct.value,
+                    medicareLevy: els.medicareLevy.checked,
+                    strategySlider: els.strategySlider.value,
+                    cgtDiscountPct: els.cgtDiscountPct.value,
+                    inflationPct: els.inflationPct.value,
+                    mode: currentMode,
+                    cgtMethod: currentCgtMethod,
+                }));
+            } catch (e) { /* quota exceeded or storage disabled - ignore */ }
+        }
+        
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return;
+                const s = JSON.parse(raw);
+                
+                const setIf = (el, v) => { if (v !== undefined && v !== null) el.value = v; };
+                setIf(els.loanBalance, s.loanBalance);
+                setIf(els.loanRatePct, s.loanRatePct);
+                setIf(els.loanTermYears, s.loanTermYears);
+                setIf(els.contributionAmount, s.contributionAmount);
+                setIf(els.horizonYears, s.horizonYears);
+                setIf(els.investReturnPct, s.investReturnPct);
+                setIf(els.growthPct, s.growthPct);
+                setIf(els.marginalTaxPct, s.marginalTaxPct);
+                setIf(els.strategySlider, s.strategySlider);
+                setIf(els.cgtDiscountPct, s.cgtDiscountPct);
+                setIf(els.inflationPct, s.inflationPct);
+                if (s.medicareLevy !== undefined) els.medicareLevy.checked = !!s.medicareLevy;
+                
+                if (s.mode === 'lump' || s.mode === 'recurring') {
+                    currentMode = s.mode;
+                    document.querySelectorAll('#modeToggle .toggle-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === s.mode));
+                    els.contributionLabel.textContent = currentMode === 'lump' ? 'Lump Sum Amount' : 'Monthly Amount';
+                }
+                
+                if (s.cgtMethod === 'discount' || s.cgtMethod === 'indexation') {
+                    currentCgtMethod = s.cgtMethod;
+                    document.querySelectorAll('#cgtMethodToggle .toggle-btn').forEach(b => b.classList.toggle('active', b.dataset.cgt === s.cgtMethod));
+                    els.cgtDiscountGroup.style.display = (s.cgtMethod === 'discount') ? '' : 'none';
+                    els.cgtIndexationGroup.style.display = (s.cgtMethod === 'indexation') ? '' : 'none';
+                }
+                
+                if (s.marginalTaxPct !== undefined) {
+                    const btn = document.querySelector(`.tax-btn[data-tax="${s.marginalTaxPct}"]`);
+                    if (btn) {
+                        document.querySelectorAll('.tax-btn').forEach(b => b.classList.remove('active'));
+                        btn.classList.add('active');
+                    }
+                }
+            } catch (e) { /* corrupt data - fall back to HTML defaults */ }
+        }
+        
+        function resetState() {
+            try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+            location.reload();
+        }
+        
+        document.getElementById('resetBtn').addEventListener('click', resetState);
+
+        // --- Policy Impact Section Logic ---
+        function renderEverydayEquivalents(chartData, scenarios) {
+            const container = document.getElementById('everydayEquivalentsGrid');
+            container.innerHTML = '<div class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>';
+            const grid = container.firstChild;
+            
+            const plural = (n, s) => n === 1 ? '1 ' + s : n + ' ' + s + 's';
+            const winnerOf = (adv) => {
+                const a = Math.abs(adv);
+                if (a < 1000) return { label: 'Tied', color: 'text-slate-500', dot: '#94a3b8' };
+                if (adv > 0) return { label: 'Invest ahead', color: 'text-blue-600', dot: '#3b82f6' };
+                return { label: 'Offset ahead', color: 'text-emerald-600', dot: '#10b981' };
+            };
+            const everydayPhrase = (absVal) => {
+                if (absVal < 500) return null;
+                if (absVal >= 50000) {
+                    const f = Math.round(absVal / AU_ANCHORS.fortnightlyTakehome);
+                    const w = Math.round(absVal / AU_ANCHORS.weeklyRentCapitals);
+                    return plural(f, 'fortnight') + ' of take-home pay or ' + plural(w, 'week') + ' of rent';
+                } else if (absVal >= 10000) {
+                    const f = Math.round(absVal / AU_ANCHORS.fortnightlyTakehome);
+                    const m = Math.round(absVal / (AU_ANCHORS.weeklyGroceries * 4.33));
+                    return plural(f, 'fortnight') + ' of take-home pay or ' + plural(m, 'month') + ' of groceries';
+                } else {
+                    const wg = Math.round(absVal / AU_ANCHORS.weeklyGroceries);
+                    const wr = Math.round(absVal / AU_ANCHORS.weeklyRentCapitals);
+                    let parts = [plural(wg, 'week') + ' of groceries'];
+                    if (wr >= 1) parts.push(plural(wr, 'week') + ' of rent');
+                    return parts.join(' or ');
+                }
+            };
+            
+            chartData.forEach(p => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                const firstName = p.name.split(',')[0];
+                
+                const baseline = p.values.find(v => v.scenarioId === 'current');
+                const baselineAdv = baseline.value;
+                const baselineWinner = winnerOf(baselineAdv);
+                const baselineEveryday = everydayPhrase(Math.abs(baselineAdv));
+                
+                let html = '<div class="flex items-center gap-2 mb-3">';
+                html += '<div class="w-3 h-3 rounded-full" style="background-color: ' + p.color + '"></div>';
+                html += '<div class="font-bold" style="color: ' + p.color + '">' + p.name + '</div>';
+                html += '</div>';
+                
+                html += '<div class="bg-slate-50 border border-slate-200 rounded-lg p-3 mb-4">';
+                html += '<div class="flex justify-between items-baseline mb-1">';
+                html += '<div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Today (50% CGT discount)</div>';
+                html += '<div class="text-xs font-semibold uppercase tracking-wide ' + baselineWinner.color + '"><span class="inline-block w-2 h-2 rounded-full mr-1 align-middle" style="background:' + baselineWinner.dot + '"></span>' + baselineWinner.label + '</div>';
+                html += '</div>';
+                if (baselineWinner.label === 'Tied') {
+                    html += '<div class="text-sm text-slate-700">Both strategies are roughly tied for ' + firstName + '.</div>';
+                } else {
+                    html += '<div class="text-base"><strong class="' + baselineWinner.color + '">' + formatCurrency(Math.abs(baselineAdv)) + '</strong> <span class="text-slate-700">richer with ' + (baselineAdv > 0 ? 'investing' : 'offset') + '</span></div>';
+                    if (baselineEveryday) html += '<div class="text-xs text-slate-500 mt-0.5">≈ ' + baselineEveryday + '</div>';
+                }
+                html += '</div>';
+                
+                html += '<div class="text-xs font-semibold uppercase tracking-wide text-slate-400 mb-2">Under proposed reforms</div>';
+                html += '<div class="space-y-3">';
+                
+                ['reform33', 'reform25', 'indexation'].forEach(scenId => {
+                    const v = p.values.find(x => x.scenarioId === scenId);
+                    const scenario = scenarios.find(s => s.id === scenId);
+                    const adv = v.value;
+                    const winner = winnerOf(adv);
+                    const delta = adv - baselineAdv;
+                    const absDelta = Math.abs(delta);
+                    const flipped = (baselineAdv > 0 && adv < 0) || (baselineAdv < 0 && adv > 0);
+                    
+                    html += '<div class="border-l-2 pl-3 py-1" style="border-color:' + winner.dot + '">';
+                    html += '<div class="flex justify-between items-baseline mb-1">';
+                    html += '<div class="text-sm font-medium text-slate-700">' + scenario.label.replace('\n', ' ') + '</div>';
+                    html += '<div class="text-xs font-semibold uppercase tracking-wide ' + winner.color + '">' + (flipped ? '\u26A0 FLIPS\u2192 ' : '') + winner.label + '</div>';
+                    html += '</div>';
+                    
+                    if (winner.label === 'Tied') {
+                        html += '<div class="text-sm text-slate-700">Now roughly tied.</div>';
+                    } else {
+                        html += '<div class="text-sm text-slate-700">' + (adv > 0 ? 'Invest' : 'Offset') + ' ahead by <strong class="' + winner.color + '">' + formatCurrency(Math.abs(adv)) + '</strong></div>';
+                    }
+                    
+                    if (absDelta >= 500) {
+                        const everyDelta = everydayPhrase(absDelta);
+                        const direction = (delta < 0) ? 'lower' : 'higher';
+                        const verb = flipped ? 'shifted' : (direction === 'lower' ? 'reduced' : 'improved');
+                        let deltaLine = 'vs today: ' + verb + ' by ' + formatCurrency(absDelta);
+                        if (everyDelta) deltaLine += ' (≈ ' + everyDelta + ')';
+                        html += '<div class="text-xs text-slate-500 mt-0.5">' + deltaLine + '</div>';
+                    } else {
+                        html += '<div class="text-xs text-slate-500 mt-0.5">vs today: barely changed</div>';
+                    }
+                    
+                    html += '</div>';
+                });
+                
+                html += '</div>';
+                card.innerHTML = html;
+                grid.appendChild(card);
+            });
+        }
+
+        function renderDumbbellChart(chartData, scenarios) {
+            const svg = d3.select("#dumbbellChart");
+            svg.selectAll("*").remove();
+            
+            const width = 960;
+            const height = 500;
+            const margin = { top: 40, right: 150, bottom: 40, left: 150 };
+            const innerWidth = width - margin.left - margin.right;
+            const innerHeight = height - margin.top - margin.bottom;
+            
+            const g = svg.append("g").attr("transform", "translate(" + margin.left + "," + margin.top + ")");
+            
+            const sortedData = [...chartData].sort((a, b) => {
+                const aVal = Math.abs(a.values.find(v => v.scenarioId === 'current').value);
+                const bVal = Math.abs(b.values.find(v => v.scenarioId === 'current').value);
+                return bVal - aVal;
+            });
+            
+            const yScale = d3.scalePoint()
+                .domain(sortedData.map(d => d.name))
+                .range([0, innerHeight])
+                .padding(0.5);
+                
+            const allValues = chartData.flatMap(p => p.values.map(v => v.value));
+            const xScale = d3.scaleLinear()
+                .domain([Math.min(0, d3.min(allValues)), Math.max(0, d3.max(allValues))])
+                .range([0, innerWidth])
+                .nice();
+                
+            g.append("g")
+                .attr("transform", "translate(0," + innerHeight + ")")
+                .call(d3.axisBottom(xScale).tickFormat(d => d3.format('$,.0f')(d / 1000) + 'k'))
+                .selectAll("text")
+                .attr("fill", "#64748b");
+                
+            g.append("g")
+                .call(d3.axisLeft(yScale))
+                .selectAll("text")
+                .attr("fill", "#0f172a")
+                .attr("font-weight", "500")
+                .attr("font-size", "12px");
+                
+            g.append("line")
+                .attr("x1", xScale(0))
+                .attr("x2", xScale(0))
+                .attr("y1", 0)
+                .attr("y2", innerHeight)
+                .attr("stroke", "#94a3b8")
+                .attr("stroke-dasharray", "4,4");
+                
+            g.append("text")
+                .attr("x", xScale(0))
+                .attr("y", -10)
+                .attr("text-anchor", "middle")
+                .attr("fill", "#64748b")
+                .attr("font-size", "12px")
+                .text("Tied");
+                
+            sortedData.forEach(p => {
+                const y = yScale(p.name);
+                const currentVal = p.values.find(v => v.scenarioId === 'current').value;
+                const indexationVal = p.values.find(v => v.scenarioId === 'indexation').value;
+                const reform25Val = p.values.find(v => v.scenarioId === 'reform25').value;
+                
+                g.append("line")
+                    .attr("x1", xScale(currentVal))
+                    .attr("x2", xScale(indexationVal))
+                    .attr("y1", y)
+                    .attr("y2", y)
+                    .attr("stroke", p.color)
+                    .attr("stroke-width", 2)
+                    .attr("opacity", 0.3);
+                    
+                p.values.forEach(v => {
+                    let opacity = 1;
+                    if (v.scenarioId === 'reform33') opacity = 0.7;
+                    if (v.scenarioId === 'reform25') opacity = 0.5;
+                    if (v.scenarioId === 'indexation') opacity = 0.3;
+                    
+                    g.append("circle")
+                        .attr("cx", xScale(v.value))
+                        .attr("cy", y)
+                        .attr("r", v.scenarioId === 'current' ? 6 : 4)
+                        .attr("fill", p.color)
+                        .attr("opacity", opacity);
+                });
+                
+                const shift = reform25Val - currentVal;
+                const absShift = Math.abs(shift);
+                let shiftText = '';
+                if (absShift >= 1000) {
+                    const f = Math.round(absShift / AU_ANCHORS.fortnightlyTakehome);
+                    const fStr = (f === 1 ? '1 pay cycle' : f + ' pay cycles');
+                    shiftText = 'Invest advantage drops ' + formatCurrency(absShift) + ' (≈ ' + fStr + ')';
+                } else {
+                    shiftText = 'No major change';
+                }
+                
+                const maxVal = d3.max(p.values.map(v => v.value));
+                g.append("text")
+                    .attr("x", xScale(maxVal) + 15)
+                    .attr("y", y)
+                    .attr("alignment-baseline", "middle")
+                    .attr("fill", "#64748b")
+                    .attr("font-size", "11px")
+                    .text(shiftText);
+            });
+            
+            g.append("text")
+                .attr("x", xScale(0) - 8)
+                .attr("y", innerHeight + 30)
+                .attr("text-anchor", "end")
+                .attr("fill", "#10b981")
+                .attr("font-size", "11px")
+                .attr("font-weight", "600")
+                .text("← Offset ahead");
+            g.append("text")
+                .attr("x", xScale(0) + 8)
+                .attr("y", innerHeight + 30)
+                .attr("text-anchor", "start")
+                .attr("fill", "#3b82f6")
+                .attr("font-size", "11px")
+                .attr("font-weight", "600")
+                .text("Invest ahead →");
+        }
+
+        function renderTimelineChart(chartData, scenarios) {
+            const svg = d3.select("#timelineChart");
+            svg.selectAll("*").remove();
+            
+            const width = 1100;
+            const height = 720;
+            const margin = { top: 40, right: 230, bottom: 50, left: 150 };
+            const innerWidth = width - margin.left - margin.right;
+            const innerHeight = height - margin.top - margin.bottom;
+            svg.attr("viewBox", "0 0 " + width + " " + height);
+            
+            const g = svg.append("g").attr("transform", "translate(" + margin.left + "," + margin.top + ")");
+            
+            const yScale = d3.scaleBand()
+                .domain(chartData.map(d => d.name))
+                .range([0, innerHeight])
+                .padding(0.2);
+            
+            // Search up to max(horizon, loan term) so baseline + invest can clear within view.
+            const xMaxYears = d3.max(chartData, d => Math.max(d.horizonYears, d.loanTermYears));
+            const xScale = d3.scaleLinear()
+                .domain([0, xMaxYears])
+                .range([0, innerWidth]);
+                
+            g.append("g")
+                .attr("transform", "translate(0," + innerHeight + ")")
+                .call(d3.axisBottom(xScale).tickFormat(d => "Year " + d).ticks(Math.min(xMaxYears, 15)))
+                .selectAll("text")
+                .attr("fill", "#64748b");
+                
+            g.append("g")
+                .call(d3.axisLeft(yScale))
+                .selectAll("text")
+                .attr("fill", "#0f172a")
+                .attr("font-weight", "500")
+                .attr("font-size", "12px");
+                
+            const currentYear = 2026;
+            const formatK = (v) => '$' + Math.round(v / 1000) + 'k';
+            
+            chartData.forEach(p => {
+                const y = yScale(p.name);
+                const bandHeight = yScale.bandwidth();
+                // 5 bars: baseline + offset + 3 invest scenarios
+                const barHeight = bandHeight / 5;
+                const searchYears = Math.max(p.horizonYears, p.loanTermYears);
+                const searchMonths = searchYears * 12;
+                
+                // Bar 0: BASELINE — do nothing extra, just minimum repayments to original term
+                const baselineFull = simulateBaseline(p.loanBalance, p.loanRatePct, p.loanTermYears, searchYears);
+                let baselineYears = p.loanTermYears;
+                for (let m = 0; m <= searchMonths && m < baselineFull.balanceByMonth.length; m++) {
+                    if (baselineFull.balanceByMonth[m] <= 0) { baselineYears = m / 12; break; }
+                }
+                g.append("rect")
+                    .attr("x", 0)
+                    .attr("y", y)
+                    .attr("width", xScale(baselineYears))
+                    .attr("height", barHeight - 1)
+                    .attr("fill", "#94a3b8")
+                    .attr("rx", 2);
+                g.append("text")
+                    .attr("x", xScale(baselineYears) + 5)
+                    .attr("y", y + barHeight / 2)
+                    .attr("alignment-baseline", "middle")
+                    .attr("fill", "#475569")
+                    .attr("font-size", "9px")
+                    .attr("font-style", "italic")
+                    .text("Do nothing — clears " + (currentYear + Math.ceil(baselineYears)) + " (full term)");
+                
+                // Bar 1: OFFSET path
+                const offset = simulateOffset(p.loanBalance, p.loanRatePct, p.loanTermYears, searchYears, p.mode, p.contribution, 0);
+                let offsetYears = searchYears;
+                let offsetCleared = false;
+                for (let m = 0; m <= searchMonths && m < offset.balanceByMonth.length; m++) {
+                    if (offset.offsetByMonth[m] >= offset.balanceByMonth[m]) {
+                        offsetYears = m / 12;
+                        offsetCleared = true;
+                        break;
+                    }
+                }
+                const offsetResidual = offset.balanceByMonth[Math.min(p.horizonYears * 12, offset.balanceByMonth.length - 1)] - offset.offsetByMonth[Math.min(p.horizonYears * 12, offset.offsetByMonth.length - 1)];
+                
+                g.append("rect")
+                    .attr("x", 0)
+                    .attr("y", y + barHeight)
+                    .attr("width", xScale(offsetYears))
+                    .attr("height", barHeight - 1)
+                    .attr("fill", offsetCleared ? "#10b981" : "#cbd5e1")
+                    .attr("rx", 2);
+                g.append("text")
+                    .attr("x", offsetCleared ? xScale(offsetYears) + 5 : xScale(searchYears) - 5)
+                    .attr("y", y + barHeight + barHeight / 2)
+                    .attr("alignment-baseline", "middle")
+                    .attr("text-anchor", offsetCleared ? "start" : "end")
+                    .attr("fill", offsetCleared ? "#10b981" : "#475569")
+                    .attr("font-size", "10px")
+                    .attr("font-weight", "bold")
+                    .text(offsetCleared ? "Offset clears " + (currentYear + Math.ceil(offsetYears)) + " 🏠" : "Doesn't clear — still owes " + formatK(Math.max(0, offsetResidual)) + " at " + p.horizonYears + "yr");
+                    
+                // Bars 2-4: INVEST paths
+                const investScenarios = ['current', 'reform25', 'indexation'];
+                investScenarios.forEach((scenId, i) => {
+                    const s = scenarios.find(sc => sc.id === scenId);
+                    const invest = simulateInvestment(p.mode, p.contribution, searchYears, p.investReturnPct, p.growthPct, 100 - p.growthPct, p.marginalTaxPct, s.cgtMethod, s.cgtDiscountPct, s.inflationPct);
+                    
+                    let investYears = searchYears;
+                    let investCleared = false;
+                    for (let m = 1; m <= searchMonths && m < invest.netWealthByMonth.length; m++) {
+                        if (invest.netWealthByMonth[m] >= baselineFull.balanceByMonth[m]) {
+                            investYears = m / 12;
+                            investCleared = true;
+                            break;
+                        }
+                    }
+                    const horizonIdx = Math.min(p.horizonYears * 12, invest.netWealthByMonth.length - 1);
+                    const investShortfall = baselineFull.balanceByMonth[horizonIdx] - invest.netWealthByMonth[horizonIdx];
+                    
+                    const yPos = y + barHeight * (i + 2);
+                    let opacity = 1;
+                    if (scenId === 'reform25') opacity = 0.7;
+                    if (scenId === 'indexation') opacity = 0.4;
+                    
+                    g.append("rect")
+                        .attr("x", 0)
+                        .attr("y", yPos)
+                        .attr("width", xScale(investYears))
+                        .attr("height", barHeight - 1)
+                        .attr("fill", investCleared ? "#3b82f6" : "#cbd5e1")
+                        .attr("opacity", investCleared ? opacity : 0.6)
+                        .attr("rx", 2);
+                    g.append("text")
+                        .attr("x", investCleared ? xScale(investYears) + 5 : xScale(searchYears) - 5)
+                        .attr("y", yPos + barHeight / 2)
+                        .attr("alignment-baseline", "middle")
+                        .attr("text-anchor", investCleared ? "start" : "end")
+                        .attr("fill", investCleared ? "#3b82f6" : "#475569")
+                        .attr("font-size", "9px")
+                        .text(investCleared
+                            ? "Invest+sell clears " + (currentYear + Math.ceil(investYears)) + " (" + s.label.replace('\n', ' ') + ")"
+                            : "Falls short by " + formatK(Math.max(0, investShortfall)) + " (" + s.label.replace('\n', ' ') + ")");
+                });
+            });
+            
+            // Legend strip at bottom
+            const legendY = innerHeight + 35;
+            const legendItems = [
+                { color: '#94a3b8', label: 'Do nothing (minimum repayments only)' },
+                { color: '#10b981', label: 'Offset path' },
+                { color: '#3b82f6', label: 'Invest+sell path (across 3 CGT regimes)' },
+            ];
+            let lx = 0;
+            legendItems.forEach(item => {
+                g.append("rect").attr("x", lx).attr("y", legendY - 8).attr("width", 12).attr("height", 8).attr("fill", item.color).attr("rx", 2);
+                const txt = g.append("text").attr("x", lx + 17).attr("y", legendY).attr("font-size", "11px").attr("fill", "#64748b").text(item.label);
+                lx += item.label.length * 6 + 35;
+            });
+        }
+
+        function renderWaffleCards(chartData) {
+            const container = document.getElementById('waffleCards');
+            container.innerHTML = '';
+            
+            chartData.forEach(p => {
+                const baselineAdv = p.values.find(v => v.scenarioId === 'current').value;
+                const adv = p.values.find(v => v.scenarioId === 'reform25').value;
+                const absAdv = Math.abs(adv);
+                
+                const isInvestWin = adv > 0;
+                const isTie = absAdv < 1000;
+                const flipped = (baselineAdv > 0 && adv < 0) || (baselineAdv < 0 && adv > 0);
+                
+                let borderColor = isTie ? 'border-slate-200' : (isInvestWin ? 'border-blue-500' : 'border-emerald-500');
+                let titleColor = isTie ? 'text-slate-700' : (isInvestWin ? 'text-blue-600' : 'text-emerald-600');
+                
+                const card = document.createElement('div');
+                card.className = 'card border-2 ' + borderColor;
+                
+                const winnerLabel = isTie ? 'Both strategies tied' : (isInvestWin ? 'Invest leaves them ahead by' : 'Offset leaves them ahead by');
+                const plural = (n, s) => n === 1 ? '1 ' + s : n + ' ' + s + 's';
+                
+                let html = '<div class="font-bold text-lg mb-1" style="color: ' + p.color + '">' + p.name + '</div>';
+                
+                let baselineLine;
+                if (Math.abs(baselineAdv) < 1000) {
+                    baselineLine = 'Today (50% CGT): tied';
+                } else {
+                    baselineLine = 'Today (50% CGT): ' + (baselineAdv > 0 ? 'Invest' : 'Offset') + ' ahead by ' + formatCurrency(Math.abs(baselineAdv));
+                }
+                html += '<div class="text-xs text-slate-500 mb-1">' + baselineLine + '</div>';
+                
+                const reformPrefix = flipped ? '\u26A0 Under 25% reform — FLIPS to ' : 'Under 25% reform — ';
+                html += '<div class="text-xs uppercase tracking-wide font-semibold mb-1 ' + titleColor + '">' + reformPrefix + (isTie ? 'tied' : (isInvestWin ? 'Invest ahead' : 'Offset ahead')) + '</div>';
+                html += '<div class="text-sm text-slate-600 mb-1">' + winnerLabel + '</div>';
+                html += '<div class="text-3xl font-bold mb-4 ' + titleColor + '">' + formatCurrency(absAdv) + '</div>';
+                
+                if (isTie) {
+                    html += '<div class="text-4xl mb-2">🤷</div>';
+                    html += '<div class="text-sm text-slate-500">Too close to call (within $1,000)</div>';
+                } else {
+                    const fCountRaw = Math.floor(absAdv / AU_ANCHORS.fortnightlyTakehome);
+                    const rCountRaw = Math.floor(absAdv / (AU_ANCHORS.weeklyRentCapitals * 4.33));
+                    const gCountRaw = Math.floor(absAdv / (AU_ANCHORS.weeklyGroceries * 4.33));
+                    const fCount = Math.min(20, fCountRaw);
+                    const rCount = Math.min(20, rCountRaw);
+                    const gCount = Math.min(20, gCountRaw);
+                    
+                    const equivCaption = isInvestWin
+                        ? 'Equivalent to:'
+                        : 'You&#39;d be giving up the equivalent of:';
+                    
+                    html += '<div class="text-xs text-slate-500 mb-3">' + equivCaption + '</div>';
+                    html += '<div class="space-y-3">';
+                    
+                    if (fCountRaw >= 1) {
+                        html += '<div>';
+                        html += '<div class="text-2xl tracking-widest">' + '💰'.repeat(fCount) + (fCountRaw > 20 ? '...' : '') + '</div>';
+                        html += '<div class="text-xs text-slate-500 mt-1">' + plural(fCountRaw, 'fortnight') + ' of take-home pay</div>';
+                        html += '</div>';
+                    }
+                    
+                    if (rCountRaw >= 1) {
+                        html += '<div>';
+                        html += '<div class="text-2xl tracking-widest">' + '🏠'.repeat(rCount) + (rCountRaw > 20 ? '...' : '') + '</div>';
+                        html += '<div class="text-xs text-slate-500 mt-1">' + plural(rCountRaw, 'month') + ' of rent (capital cities)</div>';
+                        html += '</div>';
+                    }
+                    
+                    if (gCountRaw >= 1) {
+                        html += '<div>';
+                        html += '<div class="text-2xl tracking-widest">' + '🛒'.repeat(gCount) + (gCountRaw > 20 ? '...' : '') + '</div>';
+                        html += '<div class="text-xs text-slate-500 mt-1">' + plural(gCountRaw, 'month') + ' of groceries</div>';
+                        html += '</div>';
+                    }
+                    
+                    html += '</div>';
+                }
+                
+                card.innerHTML = html;
+                container.appendChild(card);
+            });
+        }
+
+        // AU 2026 lending serviceability helpers (APRA buffer +3pp, 2025-26 tax brackets, HEM bands)
+        const HEM_AU_2026 = { single: 24000, couple: 32000, coupleKids: 48000 };
+        function computeNetAnnual(gross) {
+            let tax = 0;
+            if (gross > 18200)  tax += Math.min(gross - 18200, 26800) * 0.16;
+            if (gross > 45000)  tax += Math.min(gross - 45000, 90000) * 0.30;
+            if (gross > 135000) tax += Math.min(gross - 135000, 55000) * 0.37;
+            if (gross > 190000) tax += (gross - 190000) * 0.45;
+            const medicare = gross > 28000 ? gross * 0.02 : 0;
+            return gross - tax - medicare;
+        }
+        function serviceableMaxLoan(grossIncome, householdType, ratePct, termYears) {
+            const net = computeNetAnnual(grossIncome);
+            const hem = HEM_AU_2026[householdType] || HEM_AU_2026.single;
+            const monthlySurplus = (net - hem) / 12;
+            if (monthlySurplus <= 0) return 0;
+            const stressMr = (ratePct + 3) / 100 / 12;
+            const months = termYears * 12;
+            return monthlySurplus * (1 - Math.pow(1 + stressMr, -months)) / stressMr;
+        }
+        function approvalStatus(loanBalance, grossIncome, householdType, ratePct, termYears) {
+            const dti = loanBalance / grossIncome;
+            const maxLoan = serviceableMaxLoan(grossIncome, householdType, ratePct, termYears);
+            const utilization = maxLoan > 0 ? loanBalance / maxLoan : Infinity;
+            let band;
+            if (utilization > 1.0) band = 'over';
+            else if (utilization > 0.85) band = 'tight';
+            else band = 'comfortable';
+            return { dti, maxLoan, utilization, band };
+        }
+        
+        window.showUserProfileForm = function(editMode) {
+            const grid = document.getElementById('policyProfilesGrid');
+            let existingData = {};
+            if (editMode === true) {
+                const saved = localStorage.getItem('mortgage-calc-user-profile-v1');
+                if (saved) {
+                    try { existingData = JSON.parse(saved); } catch(e) {}
+                }
+            }
+
+            const formHtml = '<div id="userProfileFormCard" class="bg-white rounded-xl border-2 border-slate-900 p-5 shadow-sm col-span-1 sm:col-span-2 lg:col-span-3">' +
+                '<div class="flex items-center gap-2 mb-4">' +
+                    '<div class="w-3 h-3 rounded-full bg-slate-900"></div>' +
+                    '<div class="font-bold text-slate-900 text-lg">Your Situation</div>' +
+                '</div>' +
+                '<form id="userProfileForm" onsubmit="saveUserProfile(event)">' +
+                    '<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">' +
+                        '<div>' +
+                            '<label class="label">Display Name</label>' +
+                            '<input type="text" id="up_name" class="input-field" value="' + (existingData.name || 'You') + '" required>' +
+                        '</div>' +
+                        '<div>' +
+                            '<label class="label">Annual Income ($ gross)</label>' +
+                            '<input type="number" id="up_income" class="input-field" value="' + (existingData.annualIncome || '') + '" required min="1">' +
+                        '</div>' +
+                        '<div>' +
+                            '<label class="label">Household Type</label>' +
+                            '<div class="toggle-group">' +
+                                '<label class="toggle-btn"><input type="radio" name="up_household" value="single" ' + (!existingData.householdType || existingData.householdType === 'single' ? 'checked' : '') + '><span>Single</span></label>' +
+                                '<label class="toggle-btn"><input type="radio" name="up_household" value="couple" ' + (existingData.householdType === 'couple' ? 'checked' : '') + '><span>Couple</span></label>' +
+                                '<label class="toggle-btn"><input type="radio" name="up_household" value="coupleKids" ' + (existingData.householdType === 'coupleKids' ? 'checked' : '') + '><span>+ Kids</span></label>' +
+                            '</div>' +
+                        '</div>' +
+                        '<div>' +
+                            '<label class="label">Loan Balance ($)</label>' +
+                            '<input type="number" id="up_loan" class="input-field" value="' + (existingData.loanBalance || '') + '" required min="1">' +
+                        '</div>' +
+                        '<div>' +
+                            '<label class="label">Loan Rate (%)</label>' +
+                            '<input type="number" id="up_rate" class="input-field" step="0.1" value="' + (existingData.loanRatePct || '6.0') + '" required min="0.1">' +
+                        '</div>' +
+                        '<div>' +
+                            '<label class="label">Loan Term Remaining (yrs)</label>' +
+                            '<input type="number" id="up_term" class="input-field" value="' + (existingData.loanTermYears || '25') + '" required min="1">' +
+                        '</div>' +
+                        '<div>' +
+                            '<label class="label">Time Horizon (yrs)</label>' +
+                            '<input type="number" id="up_horizon" class="input-field" value="' + (existingData.horizonYears || '10') + '" required min="1">' +
+                        '</div>' +
+                        '<div>' +
+                            '<label class="label">Contribution Mode</label>' +
+                            '<div class="toggle-group">' +
+                                '<label class="toggle-btn"><input type="radio" name="up_mode" value="lump" ' + (!existingData.mode || existingData.mode === 'lump' ? 'checked' : '') + '><span>Lump sum</span></label>' +
+                                '<label class="toggle-btn"><input type="radio" name="up_mode" value="recurring" ' + (existingData.mode === 'recurring' ? 'checked' : '') + '><span>Monthly</span></label>' +
+                            '</div>' +
+                        '</div>' +
+                        '<div>' +
+                            '<label class="label">Contribution Amount ($)</label>' +
+                            '<input type="number" id="up_contrib" class="input-field" value="' + (existingData.contribution || '') + '" required min="1">' +
+                        '</div>' +
+                        '<div class="md:col-span-3">' +
+                            '<label class="label">Marginal Tax Rate (%, incl. Medicare)</label>' +
+                            '<div class="flex gap-2 items-center">' +
+                                '<div class="toggle-group flex-1">' +
+                                    '<label class="toggle-btn"><input type="radio" name="up_tax" value="18" ' + (existingData.marginalTaxPct === 18 ? 'checked' : '') + '><span>18%</span></label>' +
+                                    '<label class="toggle-btn"><input type="radio" name="up_tax" value="32" ' + (existingData.marginalTaxPct === 32 ? 'checked' : '') + '><span>32%</span></label>' +
+                                    '<label class="toggle-btn"><input type="radio" name="up_tax" value="39" ' + (!existingData.marginalTaxPct || existingData.marginalTaxPct === 39 ? 'checked' : '') + '><span>39%</span></label>' +
+                                    '<label class="toggle-btn"><input type="radio" name="up_tax" value="47" ' + (existingData.marginalTaxPct === 47 ? 'checked' : '') + '><span>47%</span></label>' +
+                                    '<label class="toggle-btn"><input type="radio" name="up_tax" value="custom" ' + (existingData.marginalTaxPct && ![18,32,39,47].includes(existingData.marginalTaxPct) ? 'checked' : '') + '><span>Custom</span></label>' +
+                                '</div>' +
+                                '<input type="number" id="up_tax_custom" class="input-field w-24" placeholder="%" value="' + (existingData.marginalTaxPct && ![18,32,39,47].includes(existingData.marginalTaxPct) ? existingData.marginalTaxPct : '') + '">' +
+                            '</div>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div id="up_warning" class="hidden mb-4 p-3 bg-amber-50 text-amber-800 text-sm rounded-lg border border-amber-200">Note: this loan may not be approvable at your income — banks typically cap around DTI 6×. Save anyway?</div>' +
+                    '<div class="flex justify-end gap-3 pt-4 border-t border-slate-100">' +
+                        '<button type="button" onclick="cancelUserProfile()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors">Cancel</button>' +
+                        '<button type="submit" class="px-5 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors shadow-sm">Save Profile</button>' +
+                    '</div>' +
+                '</form>' +
+            '</div>';
+
+            if (editMode === true) {
+                renderPolicyImpact();
+                setTimeout(function() {
+                    const grid = document.getElementById('policyProfilesGrid');
+                    const cards = grid.children;
+                    for (let i = 0; i < cards.length; i++) {
+                        if (cards[i].innerHTML.indexOf('YOU</span>') !== -1) {
+                            cards[i].outerHTML = formHtml;
+                            break;
+                        }
+                    }
+                    setupFormListeners();
+                }, 0);
+            } else {
+                const addCard = document.getElementById('addUserProfileCard');
+                if (addCard) {
+                    addCard.outerHTML = formHtml;
+                    setupFormListeners();
+                }
+            }
+        };
+
+        window.setupFormListeners = function() {
+            const form = document.getElementById('userProfileForm');
+            if (!form) return;
+            
+            const checkWarning = function() {
+                const income = parseFloat(document.getElementById('up_income').value) || 0;
+                const loan = parseFloat(document.getElementById('up_loan').value) || 0;
+                const rate = parseFloat(document.getElementById('up_rate').value) || 0;
+                const term = parseFloat(document.getElementById('up_term').value) || 0;
+                const householdEl = document.querySelector('input[name="up_household"]:checked');
+                const household = householdEl ? householdEl.value : 'single';
+                
+                if (income > 0 && loan > 0 && rate > 0 && term > 0) {
+                    const status = approvalStatus(loan, income, household, rate, term);
+                    const warningEl = document.getElementById('up_warning');
+                    if (status.band === 'over') {
+                        warningEl.classList.remove('hidden');
+                    } else {
+                        warningEl.classList.add('hidden');
+                    }
+                }
+            };
+
+            const inputs = form.querySelectorAll('input');
+            for (let i = 0; i < inputs.length; i++) {
+                inputs[i].addEventListener('input', checkWarning);
+                inputs[i].addEventListener('change', checkWarning);
+            }
+            checkWarning();
+        };
+
+        window.cancelUserProfile = function() {
+            renderPolicyImpact();
+        };
+
+        window.removeUserProfile = function() {
+            localStorage.removeItem('mortgage-calc-user-profile-v1');
+            renderPolicyImpact();
+        };
+
+        window.editUserProfile = function() {
+            showUserProfileForm(true);
+        };
+
+        window.saveUserProfile = function(e) {
+            e.preventDefault();
+            
+            let taxRate = 39;
+            const taxRadio = document.querySelector('input[name="up_tax"]:checked').value;
+            if (taxRadio === 'custom') {
+                taxRate = parseFloat(document.getElementById('up_tax_custom').value) || 39;
+            } else {
+                taxRate = parseFloat(taxRadio);
+            }
+
+            const profile = {
+                v: 1,
+                name: document.getElementById('up_name').value,
+                annualIncome: parseFloat(document.getElementById('up_income').value),
+                householdType: document.querySelector('input[name="up_household"]:checked').value,
+                loanBalance: parseFloat(document.getElementById('up_loan').value),
+                loanRatePct: parseFloat(document.getElementById('up_rate').value),
+                loanTermYears: parseFloat(document.getElementById('up_term').value),
+                horizonYears: parseFloat(document.getElementById('up_horizon').value),
+                mode: document.querySelector('input[name="up_mode"]:checked').value,
+                contribution: parseFloat(document.getElementById('up_contrib').value),
+                marginalTaxPct: taxRate,
+                investReturnPct: 8.0,
+                growthPct: 70,
+                contribSource: 'your savings'
+            };
+
+            localStorage.setItem('mortgage-calc-user-profile-v1', JSON.stringify(profile));
+            renderPolicyImpact();
+        };
+
+        function renderPolicyImpact() {
+            const profiles = [
+                { id: 'sarah',  name: 'Sarah, 28',      desc: 'FHB, Brisbane outer ($600K home, 5% Deposit Scheme)', loanBalance: 570000, loanRatePct: 6.30, loanTermYears: 30, mode: 'lump',      contribution: 20000,  horizonYears: 25, investReturnPct: 8.0, growthPct: 70, marginalTaxPct: 32, annualIncome: 110000, householdType: 'single',     contribSource: 'spare savings post-deposit', color: '#4e79a7' },
+                { id: 'marcus', name: 'Marcus, 35',     desc: 'Mid-career, Melbourne unit (median $853K)',           loanBalance: 700000, loanRatePct: 6.00, loanTermYears: 25, mode: 'lump',      contribution: 80000,  horizonYears: 20, investReturnPct: 8.0, growthPct: 70, marginalTaxPct: 39, annualIncome: 140000, householdType: 'single',     contribSource: 'work bonus / RSU vest',      color: '#f28e2c' },
+                { id: 'wilson', name: 'The Wilsons, 42', desc: 'Family in Adelaide (median $947K)',                   loanBalance: 580000, loanRatePct: 6.00, loanTermYears: 18, mode: 'lump',      contribution: 100000, horizonYears: 15, investReturnPct: 8.0, growthPct: 60, marginalTaxPct: 39, annualIncome: 175000, householdType: 'coupleKids', contribSource: 'inheritance',                color: '#e15759' },
+                { id: 'diana',  name: 'Diana, 55',      desc: 'Pre-retirement, mostly paid down',                    loanBalance: 300000, loanRatePct: 6.00, loanTermYears: 10, mode: 'lump',      contribution: 150000, horizonYears: 10, investReturnPct: 7.0, growthPct: 50, marginalTaxPct: 47, annualIncome: 220000, householdType: 'couple',     contribSource: 'long-saved nest egg',        color: '#76b7b2' },
+                { id: 'raj',    name: 'Raj, 48',        desc: 'Brisbane investment property (~$1.1M, 77% LVR)',      loanBalance: 850000, loanRatePct: 6.50, loanTermYears: 22, mode: 'lump',      contribution: 120000, horizonYears: 20, investReturnPct: 8.0, growthPct: 80, marginalTaxPct: 47, annualIncome: 250000, householdType: 'couple',     contribSource: 'sold previous investment',   color: '#59a14f' },
+                { id: 'emma',   name: 'Emma & Tom, 32', desc: 'Sydney apartment, dual income (median $1.25M)',       loanBalance: 920000, loanRatePct: 6.00, loanTermYears: 27, mode: 'recurring', contribution: 1500,   horizonYears: 25, investReturnPct: 8.0, growthPct: 70, marginalTaxPct: 39, annualIncome: 180000, householdType: 'couple',     contribSource: 'household monthly savings',  color: '#af7aa1' },
+            ];
+
+            const userProfileJson = localStorage.getItem('mortgage-calc-user-profile-v1');
+            let userProfile = null;
+            if (userProfileJson) {
+                try {
+                    const parsed = JSON.parse(userProfileJson);
+                    userProfile = {
+                        id: 'user',
+                        name: parsed.name || 'You',
+                        desc: 'Your situation',
+                        loanBalance: parsed.loanBalance,
+                        loanRatePct: parsed.loanRatePct,
+                        loanTermYears: parsed.loanTermYears,
+                        mode: parsed.mode,
+                        contribution: parsed.contribution,
+                        horizonYears: parsed.horizonYears,
+                        investReturnPct: parsed.investReturnPct || 8.0,
+                        growthPct: parsed.growthPct || 70,
+                        marginalTaxPct: parsed.marginalTaxPct,
+                        annualIncome: parsed.annualIncome,
+                        householdType: parsed.householdType,
+                        contribSource: parsed.contribSource || 'your savings',
+                        color: '#0f172a',
+                        isUser: true
+                    };
+                    profiles.push(userProfile);
+                } catch (e) {
+                    console.error('Failed to parse user profile', e);
+                }
+            }
+
+            const scenarios = [
+                { id: 'current',    label: 'Current\n50% discount',   cgtMethod: 'discount',   cgtDiscountPct: 50, inflationPct: 0 },
+                { id: 'reform33',   label: 'Reform\n33% discount',    cgtMethod: 'discount',   cgtDiscountPct: 33, inflationPct: 0 },
+                { id: 'reform25',   label: 'Reform\n25% discount',    cgtMethod: 'discount',   cgtDiscountPct: 25, inflationPct: 0 },
+                { id: 'indexation', label: 'Pre-1999\nIndexation',    cgtMethod: 'indexation', cgtDiscountPct: 0,  inflationPct: 3.0 },
+            ];
+
+            // Compute data
+            const chartData = profiles.map(p => {
+                const values = scenarios.map(s => {
+                    const baseline = simulateBaseline(p.loanBalance, p.loanRatePct, p.loanTermYears, p.horizonYears);
+                    const offset   = simulateOffset(p.loanBalance, p.loanRatePct, p.loanTermYears, p.horizonYears, p.mode, p.contribution, 0);
+                    const invest   = simulateInvestment(p.mode, p.contribution, p.horizonYears, p.investReturnPct, p.growthPct, 100 - p.growthPct, p.marginalTaxPct, s.cgtMethod, s.cgtDiscountPct, s.inflationPct);
+                    const horizonMonths = p.horizonYears * 12;
+                    const offsetNW = offset.offsetByMonth[horizonMonths] - offset.balanceByMonth[horizonMonths];
+                    const investNW = invest.netWealthByMonth[horizonMonths] - baseline.balanceByMonth[horizonMonths];
+                    const advantage = investNW - offsetNW;
+                    return { scenarioId: s.id, value: advantage };
+                });
+                return { ...p, values };
+            });
+
+            // Render Chart
+            const svg = d3.select("#policyChart");
+            svg.selectAll("*").remove();
+            
+            const width = 960;
+            const height = 480;
+            const margin = { top: 50, right: 200, bottom: 70, left: 90 };
+            const innerWidth = width - margin.left - margin.right;
+            const innerHeight = height - margin.top - margin.bottom;
+
+            const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
+
+            const xScale = d3.scalePoint()
+                .domain(scenarios.map(s => s.id))
+                .range([0, innerWidth])
+                .padding(0.5);
+
+            const allValues = chartData.flatMap(p => p.values.map(v => v.value));
+            const yScale = d3.scaleLinear()
+                .domain([d3.min(allValues), d3.max(allValues)])
+                .range([innerHeight, 0])
+                .nice();
+
+            // Grid lines
+            g.append("g")
+                .attr("class", "grid")
+                .call(d3.axisLeft(yScale)
+                    .tickSize(-innerWidth)
+                    .tickFormat("")
+                    .ticks(6)
+                )
+                .selectAll("line")
+                .attr("stroke", "#f1f5f9");
+            g.selectAll(".domain").remove();
+
+            // Y Axis
+            g.append("g")
+                .call(d3.axisLeft(yScale)
+                    .tickFormat(d => d3.format('$,.0f')(d / 1000) + 'k')
+                    .ticks(6)
+                )
+                .selectAll("text")
+                .attr("fill", "#64748b")
+                .attr("font-size", "12px");
+            g.select(".domain").remove();
+
+            // X Axis
+            const xAxis = g.append("g")
+                .attr("transform", `translate(0,${innerHeight})`)
+                .call(d3.axisBottom(xScale).tickFormat(id => {
+                    const s = scenarios.find(sc => sc.id === id);
+                    return s ? s.label : id;
+                }));
+            
+            xAxis.selectAll("text")
+                .attr("fill", "#64748b")
+                .attr("font-size", "12px")
+                .each(function(d) {
+                    const el = d3.select(this);
+                    const lines = el.text().split('\\n');
+                    el.text('');
+                    lines.forEach((line, i) => {
+                        el.append('tspan')
+                            .attr('x', 0)
+                            .attr('y', 9)
+                            .attr('dy', `${i * 1.2 + 0.71}em`)
+                            .text(line);
+                    });
+                });
+            xAxis.select(".domain").attr("stroke", "#cbd5e1");
+            xAxis.selectAll("line").attr("stroke", "#cbd5e1");
+
+            // Reference line y=0
+            g.append("line")
+                .attr("x1", 0)
+                .attr("x2", innerWidth)
+                .attr("y1", yScale(0))
+                .attr("y2", yScale(0))
+                .attr("stroke", "#94a3b8")
+                .attr("stroke-dasharray", "4,4");
+            
+            g.append("text")
+                .attr("x", innerWidth)
+                .attr("y", yScale(0) - 5)
+                .attr("text-anchor", "end")
+                .attr("fill", "#64748b")
+                .attr("font-size", "12px")
+                .text("Tied (Offset == Invest)");
+
+            // Labels above plot
+            g.append("text")
+                .attr("x", -margin.left + 10)
+                .attr("y", -10)
+                .attr("fill", "#10b981")
+                .attr("font-size", "12px")
+                .attr("font-weight", "600")
+                .text("Invest wins ↑");
+
+            g.append("text")
+                .attr("x", -margin.left + 10)
+                .attr("y", innerHeight + 15)
+                .attr("fill", "#10b981")
+                .attr("font-size", "12px")
+                .attr("font-weight", "600")
+                .text("Offset wins ↓");
+
+            // Lines
+            const line = d3.line()
+                .x(d => xScale(d.scenarioId))
+                .y(d => yScale(d.value))
+                .curve(d3.curveMonotoneX);
+
+            const profileGroups = g.selectAll(".profile-group")
+                .data(chartData)
+                .enter()
+                .append("g")
+                .attr("class", "profile-group");
+
+            profileGroups.append("path")
+                .attr("d", d => line(d.values))
+                .attr("fill", "none")
+                .attr("stroke", d => d.color)
+                .attr("stroke-width", 2.5)
+                .attr("class", "profile-line");
+
+            // Points
+            profileGroups.selectAll("circle")
+                .data(d => d.values.map(v => ({ ...v, color: d.color })))
+                .enter()
+                .append("circle")
+                .attr("cx", d => xScale(d.scenarioId))
+                .attr("cy", d => yScale(d.value))
+                .attr("r", 5)
+                .attr("fill", d => d.color)
+                .attr("stroke", "white")
+                .attr("stroke-width", 2);
+
+            // Right-edge labels
+            const lastScenarioId = scenarios[scenarios.length - 1].id;
+            const labelData = chartData.map(p => {
+                const lastVal = p.values.find(v => v.scenarioId === lastScenarioId).value;
+                return {
+                    name: p.name,
+                    color: p.color,
+                    value: lastVal,
+                    y: yScale(lastVal)
+                };
+            });
+
+            // Simple collision resolution
+            labelData.sort((a, b) => a.y - b.y);
+            for (let i = 1; i < labelData.length; i++) {
+                if (labelData[i].y - labelData[i-1].y < 15) {
+                    labelData[i].y = labelData[i-1].y + 15;
+                }
+            }
+
+            const labels = g.selectAll(".end-label")
+                .data(labelData)
+                .enter()
+                .append("g")
+                .attr("transform", d => `translate(${innerWidth + 12}, ${d.y})`);
+
+            labels.append("text")
+                .attr("fill", d => d.color)
+                .attr("font-size", "12px")
+                .attr("alignment-baseline", "middle")
+                .html(d => `<tspan font-weight="bold">${d.name}</tspan> <tspan>${d3.format('$,.0f')(d.value / 1000)}k</tspan>`);
+
+            // Hover effect
+            profileGroups.on("mouseenter", function() {
+                profileGroups.style("opacity", 0.2);
+                d3.select(this).style("opacity", 1);
+            }).on("mouseleave", function() {
+                profileGroups.style("opacity", 1);
+            });
+
+            // Render Profile Cards
+            const grid = document.getElementById('policyProfilesGrid');
+            grid.innerHTML = '';
+            profiles.forEach(p => {
+                const card = document.createElement('div');
+                card.className = 'bg-white rounded-xl border p-5 shadow-sm relative ' + (p.isUser ? 'border-slate-900 border-2' : 'border-slate-200');
+                
+                let contribContext = '';
+                if (p.mode === 'lump') {
+                    const pct = Math.round((p.contribution / p.annualIncome) * 100);
+                    contribContext = '~' + pct + '% of one year of gross income — ' + p.contribSource;
+                } else {
+                    const annual = p.contribution * 12;
+                    const pct = Math.round((annual / p.annualIncome) * 100);
+                    contribContext = '~' + pct + '% of gross income — ' + p.contribSource;
+                }
+                
+                const contribDisplay = p.mode === 'lump'
+                    ? formatCurrency(p.contribution) + ' lump sum'
+                    : formatCurrency(p.contribution) + '/mo';
+                
+                const status = approvalStatus(p.loanBalance, p.annualIncome, p.householdType, p.loanRatePct, p.loanTermYears);
+                const dtiStr = status.dti.toFixed(1) + 'x';
+                const utilPct = Math.round(status.utilization * 100);
+                const bandColors = {
+                    comfortable: { dot: '#10b981', text: 'text-emerald-700', bg: 'bg-emerald-50', label: 'Serviceable' },
+                    tight:       { dot: '#f59e0b', text: 'text-amber-700',   bg: 'bg-amber-50',   label: 'At the limit' },
+                    over:        { dot: '#ef4444', text: 'text-red-700',     bg: 'bg-red-50',     label: 'Likely declined' },
+                };
+                const bandStyle = bandColors[status.band];
+                const maxLoanStr = status.maxLoan > 0 ? formatCurrency(Math.round(status.maxLoan / 1000) * 1000) : 'n/a';
+                
+                let headerHtml = '<div class="flex items-center gap-2 mb-1">' +
+                    '<div class="w-3 h-3 rounded-full" style="background-color: ' + p.color + '"></div>' +
+                    '<div class="font-bold text-slate-900">' + p.name + '</div>';
+                
+                if (p.isUser) {
+                    headerHtml += '<span class="bg-slate-900 text-white text-[10px] font-bold px-2 py-0.5 rounded-full ml-1">YOU</span>' +
+                        '<div class="absolute top-4 right-4 flex gap-2">' +
+                            '<button onclick="editUserProfile()" class="text-xs text-slate-500 hover:text-blue-600 font-medium">EDIT</button>' +
+                            '<button onclick="removeUserProfile()" class="text-xs text-slate-500 hover:text-red-600 font-medium">REMOVE</button>' +
+                        '</div>';
+                }
+                headerHtml += '</div>';
+
+                card.innerHTML = headerHtml +
+                    '<div class="text-slate-500 text-sm mb-4">' + p.desc + '</div>' +
+                    '<div class="grid grid-cols-2 gap-y-2 gap-x-4 text-sm">' +
+                        '<div><span class="text-slate-400">Income:</span> <span class="font-medium text-slate-700">' + formatCurrency(p.annualIncome) + '/yr gross</span></div>' +
+                        '<div><span class="text-slate-400">Household:</span> <span class="font-medium text-slate-700">' + (p.householdType === 'single' ? 'Single' : p.householdType === 'couple' ? 'Couple' : 'Couple + kids') + '</span></div>' +
+                        '<div><span class="text-slate-400">Loan:</span> <span class="font-medium text-slate-700">' + formatCurrency(p.loanBalance) + ' @ ' + p.loanRatePct + '%</span></div>' +
+                        '<div><span class="text-slate-400">Horizon:</span> <span class="font-medium text-slate-700">' + p.horizonYears + ' yrs</span></div>' +
+                    '</div>' +
+                    '<div class="mt-3 pt-3 border-t border-slate-100 ' + bandStyle.bg + ' -mx-5 px-5 py-2">' +
+                        '<div class="flex justify-between items-center text-xs">' +
+                            '<span class="font-semibold uppercase tracking-wide ' + bandStyle.text + '"><span class="inline-block w-2 h-2 rounded-full mr-1 align-middle" style="background:' + bandStyle.dot + '"></span>' + bandStyle.label + '</span>' +
+                            '<span class="text-slate-600">DTI ' + dtiStr + ' · ' + utilPct + '% of max</span>' +
+                        '</div>' +
+                        '<div class="text-xs text-slate-500 mt-1">Bank serviceability max: ' + maxLoanStr + ' (APRA +3% buffer, HEM)</div>' +
+                    '</div>' +
+                    '<div class="mt-3 pt-3 border-t border-slate-100 text-sm">' +
+                        '<div class="text-slate-400 text-xs uppercase tracking-wide font-semibold mb-1">Extra cash to deploy</div>' +
+                        '<div class="font-semibold text-slate-800">' + contribDisplay + '</div>' +
+                        '<div class="text-xs text-slate-500 mt-0.5">' + contribContext + '</div>' +
+                    '</div>';
+                grid.appendChild(card);
+            });
+
+            if (!userProfile) {
+                const addCard = document.createElement('div');
+                addCard.className = 'rounded-xl border-2 border-dashed border-slate-300 p-5 flex flex-col items-center justify-center text-slate-500 hover:text-blue-600 hover:border-blue-400 hover:bg-blue-50 cursor-pointer transition-colors min-h-[250px]';
+                addCard.id = 'addUserProfileCard';
+                addCard.onclick = showUserProfileForm;
+                addCard.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>' +
+                    '<div class="font-medium">Add your situation</div>' +
+                    '<div class="text-xs mt-1 text-center">See how policies affect you</div>';
+                grid.appendChild(addCard);
+            }
+
+            // Compute Insights
+            const currentId = 'current';
+            const reform25Id = 'reform25';
+            
+            let flipCount = 0;
+            let totalSwing = 0;
+            let maxSwing = { name: '', swing: 0 };
+            let minSwing = { name: '', swing: Infinity };
+
+            chartData.forEach(p => {
+                const valCurrent = p.values.find(v => v.scenarioId === currentId).value;
+                const valReform25 = p.values.find(v => v.scenarioId === reform25Id).value;
+                
+                if (valCurrent > 0 && valReform25 < 0) {
+                    flipCount++;
+                }
+                
+                const swing = valCurrent - valReform25;
+                totalSwing += swing;
+                
+                if (swing > maxSwing.swing) {
+                    maxSwing = { name: p.name, swing: swing };
+                }
+                if (swing < minSwing.swing) {
+                    minSwing = { name: p.name, swing: swing };
+                }
+            });
+
+            const avgSwing = totalSwing / profiles.length;
+
+            const insightsList = document.getElementById('policyInsightsList');
+            insightsList.innerHTML = 
+                '<li><strong>' + flipCount + ' out of ' + profiles.length + ' profiles</strong> flip from "investing wins" to "offset wins" if the CGT discount is reduced to 25%.</li>' +
+                '<li>The average wealth-advantage swing between Current and 25% Reform across all profiles is <strong>' + formatCurrency(avgSwing) + '</strong>.</li>' +
+                '<li><strong>' + maxSwing.name + '</strong> is most affected (advantage drops by ' + formatCurrency(maxSwing.swing) + '), while <strong>' + minSwing.name + '</strong> is least affected (drops by ' + formatCurrency(minSwing.swing) + ').</li>';
+                
+            // Render new tabs
+            renderEverydayEquivalents(chartData, scenarios);
+            
+            // Setup tab switching
+            const tabs = document.querySelectorAll('.policy-tab');
+            const panels = document.querySelectorAll('#policyTabPanels > div');
+            
+            let activeTabId = '4';
+            const currentActive = document.querySelector('.policy-tab.border-blue-600');
+            if (currentActive) {
+                activeTabId = currentActive.getAttribute('data-tab');
+            }
+            
+            let rendered = { 3: false, 4: false, 5: false };
+            
+            tabs.forEach(tab => {
+                const newTab = tab.cloneNode(true);
+                tab.parentNode.replaceChild(newTab, tab);
+                
+                newTab.addEventListener('click', () => {
+                    const targetId = newTab.getAttribute('data-tab');
+                    
+                    document.querySelectorAll('.policy-tab').forEach(t => {
+                        t.className = 'policy-tab px-4 py-3 text-sm font-medium text-slate-500 border-b-2 border-transparent hover:text-slate-700 whitespace-nowrap';
+                    });
+                    newTab.className = 'policy-tab px-4 py-3 text-sm font-medium border-b-2 border-blue-600 text-blue-600 whitespace-nowrap';
+                    
+                    panels.forEach(p => {
+                        if (p.getAttribute('data-panel') === targetId) {
+                            p.classList.remove('hidden');
+                        } else {
+                            p.classList.add('hidden');
+                        }
+                    });
+                    
+                    if (targetId === '4' && !rendered[4]) {
+                        renderTimelineChart(chartData, scenarios);
+                        rendered[4] = true;
+                    } else if (targetId === '5' && !rendered[5]) {
+                        renderWaffleCards(chartData);
+                        rendered[5] = true;
+                    }
+                });
+            });
+            
+            const tabToClick = document.querySelector('.policy-tab[data-tab="' + activeTabId + '"]');
+            if (tabToClick) {
+                tabToClick.click();
+            }
+        }
+        
+        // Tab routing: URL hash format is #calculator, #policy, or #policy/slope|equivalents|timeline|waffle
+        const SUBTAB_BY_ID = { 'slope': '1', 'equivalents': '2', 'timeline': '4', 'waffle': '5' };
+        const SUBTAB_BY_NUM = { '1': 'slope', '2': 'equivalents', '4': 'timeline', '5': 'waffle' };
+        let isApplyingHash = false;
+        
+        function switchPageTab(target, opts) {
+            opts = opts || {};
+            document.querySelectorAll('.page-tab').forEach(t => {
+                const isActive = t.getAttribute('data-page-tab') === target;
+                t.classList.toggle('border-blue-600', isActive);
+                t.classList.toggle('text-blue-600', isActive);
+                t.classList.toggle('text-slate-500', !isActive);
+                t.classList.toggle('border-transparent', !isActive);
+            });
+            document.querySelectorAll('[data-page-panel]').forEach(p => {
+                p.classList.toggle('hidden', p.getAttribute('data-page-panel') !== target);
+            });
+            if (!opts.skipScroll) window.scrollTo({ top: 0, behavior: 'instant' });
+            if (!opts.skipHash) updateHashFromState();
+        }
+        
+        function switchPolicySubTab(subId, opts) {
+            opts = opts || {};
+            const tabBtn = document.querySelector('.policy-tab[data-tab="' + subId + '"]');
+            if (tabBtn) {
+                tabBtn.click();
+                if (!opts.skipHash) updateHashFromState();
+            }
+        }
+        
+        function updateHashFromState() {
+            if (isApplyingHash) return;
+            const activePage = document.querySelector('.page-tab.border-blue-600');
+            const pageId = activePage ? activePage.getAttribute('data-page-tab') : 'policy';
+            let hash = '#' + pageId;
+            if (pageId === 'policy') {
+                const activeSub = document.querySelector('.policy-tab.border-blue-600');
+                const subNum = activeSub ? activeSub.getAttribute('data-tab') : '4';
+                const subSlug = SUBTAB_BY_NUM[subNum];
+                if (subSlug) hash = '#policy/' + subSlug;
+            }
+            if (location.hash !== hash) {
+                history.replaceState(null, '', hash);
+            }
+        }
+        
+        function applyHash() {
+            isApplyingHash = true;
+            try {
+                const hash = location.hash.replace(/^#/, '');
+                const [pageRaw, subRaw] = hash.split('/');
+                const page = (pageRaw === 'calculator' || pageRaw === 'policy') ? pageRaw : 'policy';
+                switchPageTab(page, { skipHash: true, skipScroll: true });
+                if (page === 'policy' && subRaw && SUBTAB_BY_ID[subRaw]) {
+                    const tabBtn = document.querySelector('.policy-tab[data-tab="' + SUBTAB_BY_ID[subRaw] + '"]');
+                    if (tabBtn) tabBtn.click();
+                }
+            } finally {
+                isApplyingHash = false;
+            }
+        }
+        
+        document.querySelectorAll('.page-tab').forEach(tab => {
+            tab.addEventListener('click', () => switchPageTab(tab.getAttribute('data-page-tab')));
+        });
+        window.addEventListener('hashchange', applyHash);
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            calculateAndRender();
+            renderPolicyImpact();
+            // Update hash when sub-tabs change too
+            document.querySelectorAll('.policy-tab').forEach(t => {
+                t.addEventListener('click', () => setTimeout(updateHashFromState, 0));
+            });
+            // Apply hash if present, otherwise default to policy
+            if (location.hash) {
+                applyHash();
+            } else {
+                switchPageTab('policy', { skipScroll: true });
+            }
+        });
+    </script>
+</body>
+</html>
